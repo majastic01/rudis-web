@@ -1,0 +1,100 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getStudentFromCookie } from '@/lib/authSession';
+import { getJakartaClock } from '@/lib/time';
+import {
+  fetchPublicRoomSlotsFromDb,
+  fetchRoomsFromDb,
+  hydrateSingleBooking,
+} from '@/lib/rudisData';
+import { purgeExpiredRudisData } from '@/lib/retention';
+
+export async function GET() {
+  try {
+    const clock = getJakartaClock();
+    const supabase = getSupabaseAdmin();
+    void purgeExpiredRudisData(supabase, clock.date);
+
+    const [rooms, publicSlots, session] = await Promise.all([
+      fetchRoomsFromDb(supabase),
+      fetchPublicRoomSlotsFromDb(supabase, clock.date),
+      getStudentFromCookie(),
+    ]);
+
+    let myBooking = null;
+
+    if (session?.nim) {
+      const { data: studentRow } = await supabase
+        .from('students')
+        .select('id')
+        .eq('nim', session.nim)
+        .maybeSingle();
+
+      if (studentRow) {
+        // 1. Cek peminjaman aktif/menunggu milik mahasiswa ini (atau perpanjangan pending)
+        const { data: activeRow } = await supabase
+          .from('bookings')
+          .select('*')
+          .eq('student_id', studentRow.id)
+          .in('status', ['waiting_confirmation', 'active', 'waiting_extend'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (activeRow) {
+          myBooking = await hydrateSingleBooking(supabase, activeRow, true);
+        } else {
+          // 2. Cek apakah NIM ini terdaftar sebagai perwakilan baru pada pengajuan extend pending
+          const { data: pendingExt } = await supabase
+            .from('booking_extensions')
+            .select('booking_id')
+            .eq('new_student_id', studentRow.id)
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (pendingExt?.booking_id) {
+            const { data: extBooking } = await supabase
+              .from('bookings')
+              .select('*')
+              .eq('id', pendingExt.booking_id)
+              .maybeSingle();
+            if (extBooking) {
+              myBooking = await hydrateSingleBooking(supabase, extBooking, true);
+            }
+          } else {
+            // 3. Fallback: booking terbaru hari ini yang tidak dibatalkan (misal status completed)
+            const { data: todayDone } = await supabase
+              .from('bookings')
+              .select('*')
+              .eq('student_id', studentRow.id)
+              .eq('booking_date', clock.date)
+              .neq('status', 'cancelled')
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (todayDone) {
+              myBooking = await hydrateSingleBooking(supabase, todayDone, true);
+            }
+          }
+        }
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      clock,
+      rooms,
+      publicSlots,
+      myBooking,
+    });
+  } catch (err) {
+    console.error('GET /api/dashboard error:', err);
+    return NextResponse.json(
+      { ok: false, message: 'Gagal memuat data dashboard RUDIS dari server.' },
+      { status: 500 }
+    );
+  }
+}
