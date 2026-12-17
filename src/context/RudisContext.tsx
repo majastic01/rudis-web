@@ -1,401 +1,702 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Booking, Room, RoomStatus, StaffSession, StudentSession } from '@/types/rudis';
-import { INITIAL_BOOKINGS, INITIAL_ROOMS, TODAY_DATE } from '@/data/mockData';
-import { CLOSE_TIME, OPEN_TIME, timeToMinutes } from '@/lib/time';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  AcStatus,
+  Booking,
+  PublicRoomSlot,
+  Room,
+  RoomStatus,
+  StaffSession,
+  StudentSession,
+  WeekdayName,
+} from '@/types/rudis';
+import {
+  CLOSE_TIME,
+  getJakartaClock,
+  isWorkingDay,
+  JakartaClock,
+  OPEN_TIME,
+  timeToMinutes,
+} from '@/lib/time';
+import { getSupabaseBrowser } from '@/lib/supabaseBrowser';
+import { RUDIS_REALTIME_CHANNEL, RUDIS_REALTIME_EVENT } from '@/lib/realtimeBroadcast';
 
 interface CreateBookingInput {
   roomId: string;
   startTime: string;
   endTime: string;
   name: string;
+  studyProgram: string;
+  email: string;
   phone: string;
   memberCount: number;
   purpose: string;
+  guaranteeCard: string;
   isWalkIn?: boolean;
   walkInNim?: string;
+  walkInToken?: string;
+  consentAccepted?: boolean;
 }
 
 interface ExtendBookingInput {
   bookingId: string;
-  newEndTime: string;
   newRepNim: string;
+  otpCode: string;
+  newEndTime: string;
   newRepName: string;
+  newRepStudyProgram: string;
+  newRepEmail: string;
   newRepPhone: string;
   memberCount: number;
+  purpose: string;
+  guaranteeCard: string;
 }
 
-interface ActionResult {
+export interface RoomUpdateInput {
+  status: RoomStatus;
+  furnitureType: string;
+  acStatus: AcStatus;
+  facilities: string[];
+  conditionNote: string;
+}
+
+export interface ActionResult {
   ok: boolean;
   message: string;
   booking?: Booking;
+  sheetSynced?: boolean;
+  sheetWarning?: string;
+}
+
+interface PendingOtp {
+  email: string;
+  expiresAt: number;
+  rememberMe: boolean;
 }
 
 interface RudisContextValue {
   rooms: Room[];
+  publicSlots: PublicRoomSlot[];
+  myBooking: Booking | null;
   bookings: Booking[];
-  simTime: string;
-  setSimTime: (time: string) => void;
+  staffBookings: Booking[];
+  todayDate: string;
+  currentTime: string;
+  currentDay: WeekdayName;
   student: StudentSession | null;
-  loginStudent: (session: StudentSession) => void;
-  logoutStudent: () => void;
+  pendingOtp: PendingOtp | null;
+  requestStudentOtp: (
+    email: string,
+    rememberMe?: boolean
+  ) => Promise<ActionResult & { cooldownSeconds?: number; expiresInSeconds?: number }>;
+  verifyStudentOtp: (code: string, rememberMeOverride?: boolean) => Promise<ActionResult>;
+  clearPendingOtp: () => void;
+  logoutStudent: () => Promise<void>;
   staff: StaffSession | null;
-  loginStaff: (session: StaffSession) => void;
-  logoutStaff: () => void;
-  createBooking: (input: CreateBookingInput) => ActionResult;
-  requestExtend: (input: ExtendBookingInput) => ActionResult;
-  confirmKeyHandover: (bookingId: string) => void;
-  confirmExtendHandover: (bookingId: string) => void;
-  completeBooking: (bookingId: string) => void;
-  cancelBooking: (bookingId: string, reason?: string) => void;
-  updateRoomCondition: (roomId: string, status: RoomStatus, conditionNote: string) => void;
-  resetMockData: () => void;
+  loginStaff: (identifier: string, password: string) => Promise<ActionResult>;
+  logoutStaff: () => Promise<void>;
+  refreshDashboard: () => Promise<void>;
+  refreshStaffBookings: (date?: string) => Promise<void>;
+  createBooking: (input: CreateBookingInput) => Promise<ActionResult>;
+  getBookingByCode: (code: string) => Promise<Booking | null>;
+  requestExtend: (input: ExtendBookingInput) => Promise<ActionResult>;
+  confirmKeyHandover: (bookingId: string) => Promise<ActionResult>;
+  confirmExtendHandover: (bookingId: string) => Promise<ActionResult>;
+  completeBooking: (bookingId: string) => Promise<ActionResult>;
+  cancelBooking: (bookingId: string, reason?: string) => Promise<ActionResult>;
+  updateRoomDetails: (roomId: string, input: RoomUpdateInput) => Promise<ActionResult>;
   isReady: boolean;
 }
 
 const RudisContext = createContext<RudisContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'rudis-mockup-state-v1';
+const STORAGE_KEY = 'rudis-client-state-v2';
+
+function isWithinRealtimeWindow(clock: JakartaClock): boolean {
+  if (!isWorkingDay(clock.weekday)) return false;
+  const nowMin = timeToMinutes(clock.time);
+  const openBufferMin = timeToMinutes(OPEN_TIME) - 5; // 07:55
+  const closeBufferMin = timeToMinutes(CLOSE_TIME) + 5; // 17:05
+  return nowMin >= openBufferMin && nowMin <= closeBufferMin;
+}
 
 export function RudisProvider({ children }: { children: React.ReactNode }) {
-  const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
-  const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
-  const [simTime, setSimTime] = useState<string>('10:30');
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [publicSlots, setPublicSlots] = useState<PublicRoomSlot[]>([]);
+  const [myBooking, setMyBooking] = useState<Booking | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [staffBookings, setStaffBookings] = useState<Booking[]>([]);
+  const [clock, setClock] = useState<JakartaClock>(() => getJakartaClock());
   const [student, setStudent] = useState<StudentSession | null>(null);
+  const [pendingOtp, setPendingOtp] = useState<PendingOtp | null>(null);
   const [staff, setStaff] = useState<StaffSession | null>(null);
   const [isReady, setIsReady] = useState(false);
 
+  const staffRef = useRef<StaffSession | null>(null);
   useEffect(() => {
-    queueMicrotask(() => {
+    staffRef.current = staff;
+  }, [staff]);
+
+  const refreshDashboard = useCallback(async () => {
+    try {
+      const res = await fetch('/api/dashboard', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        clock?: JakartaClock;
+        rooms?: Room[];
+        publicSlots?: PublicRoomSlot[];
+        myBooking?: Booking | null;
+      };
+      if (data.clock) setClock(data.clock);
+      if (Array.isArray(data.rooms)) setRooms(data.rooms);
+      if (Array.isArray(data.publicSlots)) setPublicSlots(data.publicSlots);
+      const mine = data.myBooking ?? null;
+      setMyBooking(mine);
+      setBookings(mine ? [mine] : []);
+    } catch {
+      // Ignore transient dashboard refresh errors
+    }
+  }, []);
+
+  const refreshStaffBookings = useCallback(async (targetDate?: string) => {
+    try {
+      const query = targetDate ? `?date=${encodeURIComponent(targetDate)}` : '';
+      const res = await fetch(`/api/staff/bookings${query}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        clock?: JakartaClock;
+        rooms?: Room[];
+        bookings?: Booking[];
+      };
+      if (data.clock) setClock(data.clock);
+      if (Array.isArray(data.rooms)) setRooms(data.rooms);
+      if (Array.isArray(data.bookings)) setStaffBookings(data.bookings);
+    } catch {
+      // Ignore transient staff refresh errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const init = async () => {
       try {
+        localStorage.removeItem('rudis-figma-prototype-v3');
+        localStorage.removeItem('rudis-client-state-v1');
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed.rooms) setRooms(parsed.rooms);
-          if (parsed.bookings) setBookings(parsed.bookings);
-          if (parsed.simTime) setSimTime(parsed.simTime);
-          if (parsed.student !== undefined) setStudent(parsed.student);
-          if (parsed.staff !== undefined) setStaff(parsed.staff);
+          if (
+            parsed.pendingOtp &&
+            typeof parsed.pendingOtp.email === 'string' &&
+            typeof parsed.pendingOtp.expiresAt === 'number' &&
+            parsed.pendingOtp.expiresAt > Date.now()
+          ) {
+            setPendingOtp({
+              email: parsed.pendingOtp.email,
+              expiresAt: parsed.pendingOtp.expiresAt,
+              rememberMe: Boolean(parsed.pendingOtp.rememberMe),
+            });
+          }
         }
       } catch {
-        // Ignore storage errors in mockup
+        // Ignore storage errors
       }
-      setIsReady(true);
-    });
-  }, []);
+
+      try {
+        const [meRes, dashRes, staffMeRes] = await Promise.all([
+          fetch('/api/auth/me', { cache: 'no-store' }),
+          fetch('/api/dashboard', { cache: 'no-store' }),
+          fetch('/api/staff/auth/me', { cache: 'no-store' }),
+        ]);
+
+        if (!cancelled && meRes.ok) {
+          const meData = (await meRes.json()) as { student?: StudentSession | null };
+          setStudent(meData.student ?? null);
+        }
+
+        if (!cancelled && dashRes.ok) {
+          const dashData = (await dashRes.json()) as {
+            clock?: JakartaClock;
+            rooms?: Room[];
+            publicSlots?: PublicRoomSlot[];
+            myBooking?: Booking | null;
+          };
+          if (dashData.clock) setClock(dashData.clock);
+          if (Array.isArray(dashData.rooms)) setRooms(dashData.rooms);
+          if (Array.isArray(dashData.publicSlots)) setPublicSlots(dashData.publicSlots);
+          const mine = dashData.myBooking ?? null;
+          setMyBooking(mine);
+          setBookings(mine ? [mine] : []);
+        }
+
+        if (!cancelled && staffMeRes.ok) {
+          const staffData = (await staffMeRes.json()) as { staff?: StaffSession | null };
+          const activeStaff = staffData.staff ?? null;
+          setStaff(activeStaff);
+          if (activeStaff) {
+            await refreshStaffBookings();
+          }
+        }
+      } catch {
+        // Ignore network errors on hydration
+      } finally {
+        if (!cancelled) {
+          setIsReady(true);
+        }
+      }
+    };
+
+    void init();
+
+    // Update jam lokal setiap 15 detik (0 request ke server)
+    const clockInterval = setInterval(() => {
+      setClock(getJakartaClock());
+    }, 15_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(clockInterval);
+    };
+  }, [refreshStaffBookings]);
+
+  // Supabase Realtime Broadcast + Smart Sleep:
+  // Aktif hanya saat jam operasional (Senin–Jumat 07:55–17:05 WIB) dan tab browser sedang terlihat.
+  useEffect(() => {
+    if (!isReady) return;
+    const browserClient = getSupabaseBrowser();
+    if (!browserClient) return;
+
+    let activeChannel: ReturnType<typeof browserClient.channel> | null = null;
+
+    const disconnect = () => {
+      if (activeChannel) {
+        void browserClient.removeChannel(activeChannel);
+        activeChannel = null;
+      }
+    };
+
+    const connectIfAwake = () => {
+      const currentClock = getJakartaClock();
+      const visible = typeof document === 'undefined' || !document.hidden;
+
+      if (!visible || !isWithinRealtimeWindow(currentClock)) {
+        disconnect();
+        return;
+      }
+
+      if (activeChannel) return;
+
+      activeChannel = browserClient
+        .channel(RUDIS_REALTIME_CHANNEL)
+        .on('broadcast', { event: RUDIS_REALTIME_EVENT }, () => {
+          void refreshDashboard();
+          if (staffRef.current) {
+            void refreshStaffBookings();
+          }
+        })
+        .subscribe();
+    };
+
+    connectIfAwake();
+
+    const handleVisibilityOrFocus = () => {
+      const visible = typeof document === 'undefined' || !document.hidden;
+      if (visible) {
+        const currentClock = getJakartaClock();
+        setClock(currentClock);
+        if (isWithinRealtimeWindow(currentClock)) {
+          void refreshDashboard();
+          if (staffRef.current) {
+            void refreshStaffBookings();
+          }
+        }
+      }
+      connectIfAwake();
+    };
+
+    const sleepCheckInterval = setInterval(connectIfAwake, 60_000);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      clearInterval(sleepCheckInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      disconnect();
+    };
+  }, [isReady, refreshDashboard, refreshStaffBookings]);
 
   useEffect(() => {
     if (!isReady) return;
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ rooms, bookings, simTime, student, staff })
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ pendingOtp }));
     } catch {
       // Ignore storage errors
     }
-  }, [rooms, bookings, simTime, student, staff, isReady]);
+  }, [pendingOtp, isReady]);
 
-  const loginStudent = (session: StudentSession) => setStudent(session);
-  const logoutStudent = () => setStudent(null);
-  const loginStaff = (session: StaffSession) => setStaff(session);
-  const logoutStaff = () => setStaff(null);
-
-  const hasTimeOverlap = (
-    roomId: string,
-    startTime: string,
-    endTime: string,
-    ignoreBookingId?: string
-  ) => {
-    const reqStart = timeToMinutes(startTime);
-    const reqEnd = timeToMinutes(endTime);
-
-    return bookings.some((b) => {
-      if (b.id === ignoreBookingId) return false;
-      if (b.roomId !== roomId) return false;
-      if (b.status === 'cancelled' || b.status === 'completed') return false;
-      const bStart = timeToMinutes(b.startTime);
-      const bEnd = timeToMinutes(b.pendingExtendEndTime || b.endTime);
-      return reqStart < bEnd && reqEnd > bStart;
-    });
-  };
-
-  const createBooking = (input: CreateBookingInput): ActionResult => {
-    const nim = input.isWalkIn ? (input.walkInNim || '').trim() : student?.nim || '';
-    const email = input.isWalkIn
-      ? `${nim}@student.universitaspertamina.ac.id`
-      : student?.email || '';
-
-    if (!nim) {
-      return { ok: false, message: 'Silakan login dengan email mahasiswa terlebih dahulu.' };
-    }
-
-    const room = rooms.find((r) => r.id === input.roomId);
-    if (!room || room.status === 'maintenance') {
-      return { ok: false, message: 'Ruangan tidak tersedia atau sedang dalam perbaikan.' };
-    }
-
-    if (input.memberCount < 3) {
-      return { ok: false, message: 'Jumlah anggota minimal 3 orang (termasuk perwakilan).' };
-    }
-
-    const startMin = timeToMinutes(input.startTime);
-    const endMin = timeToMinutes(input.endTime);
-    const openMin = timeToMinutes(OPEN_TIME);
-    const closeMin = timeToMinutes(CLOSE_TIME);
-
-    if (startMin < openMin || endMin > closeMin || endMin <= startMin) {
-      return {
-        ok: false,
-        message: 'Jam peminjaman harus di antara 08:00 – 17:00 WIB dan jam selesai > jam mulai.',
+  const requestStudentOtp = async (
+    rawEmail: string,
+    rememberMe = false
+  ): Promise<ActionResult & { cooldownSeconds?: number; expiresInSeconds?: number }> => {
+    const trimmed = rawEmail.trim().toLowerCase();
+    try {
+      const res = await fetch('/api/auth/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        email?: string;
+        expiresInSeconds?: number;
+        cooldownSeconds?: number;
       };
-    }
 
-    if (endMin - startMin > 120) {
-      return { ok: false, message: 'Durasi peminjaman maksimal 2 jam per sesi.' };
-    }
-
-    if (timeToMinutes(simTime) < openMin) {
-      return { ok: false, message: 'Booking hanya dapat dilakukan setelah perpus buka pukul 08:00.' };
-    }
-
-    // Batas 1 NIM maksimal 1x menjadi perwakilan per hari (kecuali yang dibatalkan)
-    const alreadyBookedToday = bookings.some(
-      (b) =>
-        b.status !== 'cancelled' &&
-        (b.representativeNim === nim || b.extendedByNim === nim || b.pendingExtendNim === nim)
-    );
-    if (alreadyBookedToday) {
-      return {
-        ok: false,
-        message: `NIM ${nim} sudah tercatat menjadi perwakilan hari ini. Gunakan identitas perwakilan berbeda.`,
-      };
-    }
-
-    if (hasTimeOverlap(input.roomId, input.startTime, input.endTime)) {
-      return {
-        ok: false,
-        message: `Slot ${input.startTime}–${input.endTime} di RUDIS ${input.roomId} sudah terisi.`,
-      };
-    }
-
-    const nextNum = 101 + bookings.length;
-    const code = `RDS-${nextNum}`;
-    const newBooking: Booking = {
-      id: `bk-${Date.now()}`,
-      bookingCode: code,
-      roomId: input.roomId,
-      date: TODAY_DATE,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      representativeNim: nim,
-      representativeName: input.name.trim(),
-      representativeEmail: email,
-      phone: input.phone.trim(),
-      memberCount: input.memberCount,
-      purpose: input.purpose.trim(),
-      status: input.isWalkIn ? 'active' : 'waiting_confirmation',
-      isWalkIn: input.isWalkIn,
-      extendCount: 0,
-      ktmHeldByName: input.name.trim(),
-      ktmHeldByNim: nim,
-      createdAt: simTime,
-      keyGivenAt: input.isWalkIn ? simTime : undefined,
-    };
-
-    setBookings((prev) => [newBooking, ...prev]);
-    return {
-      ok: true,
-      message: input.isWalkIn
-        ? `Peminjaman walk-in ${code} berhasil dicatat & kunci diserahkan.`
-        : `Booking ${code} berhasil dibuat! Silakan konfirmasi di Resepsionis Lt. 9.`,
-      booking: newBooking,
-    };
-  };
-
-  const requestExtend = (input: ExtendBookingInput): ActionResult => {
-    const target = bookings.find((b) => b.id === input.bookingId);
-    if (!target || target.status !== 'active') {
-      return { ok: false, message: 'Peminjaman tidak ditemukan atau belum berstatus sedang dipakai.' };
-    }
-
-    if (target.extendCount >= 1) {
-      return { ok: false, message: 'Maksimal perpanjangan hanya 1 kali per peminjaman.' };
-    }
-
-    if (input.memberCount < 3) {
-      return { ok: false, message: 'Jumlah anggota minimal 3 orang.' };
-    }
-
-    // Cek syarat sudah > 1 jam di dalam ruangan
-    const elapsedMinutes = timeToMinutes(simTime) - timeToMinutes(target.startTime);
-    if (elapsedMinutes <= 60) {
-      return {
-        ok: false,
-        message: `Baru berjalan ${Math.max(0, elapsedMinutes)} menit. Perpanjangan hanya bisa diajukan setelah > 1 jam (> 60 menit).`,
-      };
-    }
-
-    // Perwakilan harus berbeda
-    if (input.newRepNim === target.representativeNim) {
-      return {
-        ok: false,
-        message: 'Perpanjangan wajib menggunakan identitas perwakilan (NIM) yang berbeda dari peminjaman awal.',
-      };
-    }
-
-    const repUsedToday = bookings.some(
-      (b) =>
-        b.status !== 'cancelled' &&
-        (b.representativeNim === input.newRepNim ||
-          b.extendedByNim === input.newRepNim ||
-          b.pendingExtendNim === input.newRepNim)
-    );
-    if (repUsedToday) {
-      return {
-        ok: false,
-        message: `NIM ${input.newRepNim} sudah menjadi perwakilan hari ini. Gunakan mahasiswa lain.`,
-      };
-    }
-
-    const oldEndMin = timeToMinutes(target.endTime);
-    const newEndMin = timeToMinutes(input.newEndTime);
-    const closeMin = timeToMinutes(CLOSE_TIME);
-
-    if (newEndMin <= oldEndMin || newEndMin > closeMin) {
-      return { ok: false, message: 'Jam perpanjangan harus lebih besar dari jam selesai awal dan maksimal pukul 17:00.' };
-    }
-
-    if (newEndMin - oldEndMin > 120) {
-      return { ok: false, message: 'Durasi perpanjangan maksimal 2 jam.' };
-    }
-
-    if (hasTimeOverlap(target.roomId, target.endTime, input.newEndTime, target.id)) {
-      return {
-        ok: false,
-        message: `Maaf, slot ${target.endTime}–${input.newEndTime} di RUDIS ${target.roomId} sudah di-booking orang lain.`,
-      };
-    }
-
-    const updated: Booking = {
-      ...target,
-      status: 'waiting_extend',
-      pendingExtendEndTime: input.newEndTime,
-      pendingExtendNim: input.newRepNim,
-      pendingExtendName: input.newRepName,
-      pendingExtendPhone: input.newRepPhone,
-      pendingExtendMemberCount: input.memberCount,
-    };
-
-    setBookings((prev) => prev.map((b) => (b.id === target.id ? updated : b)));
-    return {
-      ok: true,
-      message: `Pengajuan perpanjangan ${target.bookingCode} berhasil! Segera isi ulang Data Mahasiswa & tukar KTM di Lt. 9.`,
-      booking: updated,
-    };
-  };
-
-  const confirmKeyHandover = (bookingId: string) => {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? { ...b, status: 'active', keyGivenAt: simTime }
-          : b
-      )
-    );
-  };
-
-  const confirmExtendHandover = (bookingId: string) => {
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id !== bookingId || b.status !== 'waiting_extend') return b;
+      if (!res.ok || !data.ok) {
         return {
-          ...b,
-          status: 'active',
-          endTime: b.pendingExtendEndTime || b.endTime,
-          extendCount: 1,
-          extendedByNim: b.pendingExtendNim,
-          extendedByName: b.pendingExtendName,
-          extendedByPhone: b.pendingExtendPhone,
-          ktmHeldByName: b.pendingExtendName || b.ktmHeldByName,
-          ktmHeldByNim: b.pendingExtendNim || b.ktmHeldByNim,
-          pendingExtendEndTime: undefined,
-          pendingExtendNim: undefined,
-          pendingExtendName: undefined,
-          pendingExtendPhone: undefined,
-          pendingExtendMemberCount: undefined,
+          ok: false,
+          message: data.message || 'Gagal mengirim kode OTP ke Outlook.',
+          cooldownSeconds: data.cooldownSeconds,
         };
-      })
-    );
+      }
+
+      const expiresIn = data.expiresInSeconds ?? 300;
+      setPendingOtp({
+        email: data.email || trimmed,
+        expiresAt: Date.now() + expiresIn * 1000,
+        rememberMe,
+      });
+
+      return {
+        ok: true,
+        message: data.message || 'Kode OTP 6 digit telah dikirim ke Outlook Anda.',
+        expiresInSeconds: expiresIn,
+        cooldownSeconds: data.cooldownSeconds ?? 60,
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'Gagal terhubung ke server saat meminta kode OTP.',
+      };
+    }
   };
 
-  const completeBooking = (bookingId: string) => {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? { ...b, status: 'completed', returnedAt: simTime }
-          : b
-      )
-    );
+  const verifyStudentOtp = async (
+    codeInput: string,
+    rememberMeOverride?: boolean
+  ): Promise<ActionResult> => {
+    if (!pendingOtp) {
+      return { ok: false, message: 'Sesi OTP tidak ditemukan. Silakan masukkan email kembali.' };
+    }
+
+    const rememberMe =
+      typeof rememberMeOverride === 'boolean' ? rememberMeOverride : pendingOtp.rememberMe;
+
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: pendingOtp.email,
+          code: codeInput.trim(),
+          rememberMe,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        student?: StudentSession;
+      };
+
+      if (!res.ok || !data.ok || !data.student) {
+        return {
+          ok: false,
+          message: data.message || 'Verifikasi OTP gagal.',
+        };
+      }
+
+      setStudent(data.student);
+      setPendingOtp(null);
+      await refreshDashboard();
+      return { ok: true, message: data.message || 'Verifikasi berhasil!' };
+    } catch {
+      return {
+        ok: false,
+        message: 'Gagal terhubung ke server saat memverifikasi OTP.',
+      };
+    }
   };
 
-  const cancelBooking = (bookingId: string, reason = 'Dihanguskan oleh petugas (No-Show)') => {
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id !== bookingId) return b;
-        if (b.status === 'waiting_extend') {
-          return {
-            ...b,
-            status: 'active',
-            pendingExtendEndTime: undefined,
-            pendingExtendNim: undefined,
-            pendingExtendName: undefined,
-            pendingExtendPhone: undefined,
-            pendingExtendMemberCount: undefined,
-          };
-        }
-        return { ...b, status: 'cancelled', cancelReason: reason };
-      })
-    );
-  };
+  const clearPendingOtp = () => setPendingOtp(null);
 
-  const updateRoomCondition = (roomId: string, status: RoomStatus, conditionNote: string) => {
-    setRooms((prev) =>
-      prev.map((r) => (r.id === roomId ? { ...r, status, conditionNote } : r))
-    );
-  };
-
-  const resetMockData = () => {
-    setRooms(INITIAL_ROOMS);
-    setBookings(INITIAL_BOOKINGS);
-    setSimTime('10:30');
+  const logoutStudent = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore logout network error
+    }
     setStudent(null);
+    setMyBooking(null);
+    setBookings([]);
+    await refreshDashboard();
+  };
+
+  const loginStaff = async (identifier: string, password: string): Promise<ActionResult> => {
+    try {
+      const res = await fetch('/api/staff/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: identifier.trim(), password }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        staff?: StaffSession;
+      };
+
+      if (!res.ok || !data.ok || !data.staff) {
+        return {
+          ok: false,
+          message: data.message || 'Login staf gagal.',
+        };
+      }
+
+      setStaff(data.staff);
+      await refreshStaffBookings();
+      return {
+        ok: true,
+        message: data.message || 'Berhasil masuk Portal Staf.',
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'Gagal terhubung ke server saat login staf.',
+      };
+    }
+  };
+
+  const logoutStaff = async () => {
+    try {
+      await fetch('/api/staff/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore logout network error
+    }
     setStaff(null);
-    localStorage.removeItem(STORAGE_KEY);
+    setStaffBookings([]);
+  };
+
+  const createBooking = async (input: CreateBookingInput): Promise<ActionResult> => {
+    const isWalkIn = Boolean(input.isWalkIn);
+    const endpoint = isWalkIn ? '/api/walkin' : '/api/bookings';
+    const payload = isWalkIn
+      ? {
+          token: input.walkInToken,
+          nim: input.walkInNim,
+          roomId: input.roomId,
+          endTime: input.endTime,
+          name: input.name,
+          studyProgram: input.studyProgram,
+          email: input.email,
+          phone: input.phone,
+          memberCount: input.memberCount,
+          purpose: input.purpose,
+          guaranteeCard: input.guaranteeCard,
+          consentAccepted: Boolean(input.consentAccepted),
+        }
+      : input;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        booking?: Booking;
+      };
+
+      if (!res.ok || !data.ok || !data.booking) {
+        return {
+          ok: false,
+          message: data.message || 'Gagal menyimpan peminjaman ke database.',
+        };
+      }
+
+      setMyBooking(data.booking);
+      setBookings([data.booking]);
+      await refreshDashboard();
+
+      return {
+        ok: true,
+        message: data.message || `Kode booking ${data.booking.bookingCode} diterbitkan!`,
+        booking: data.booking,
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'Gagal terhubung ke server saat menyimpan peminjaman.',
+      };
+    }
+  };
+
+  const getBookingByCode = useCallback(async (code: string): Promise<Booking | null> => {
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode) return null;
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(cleanCode)}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { ok?: boolean; booking?: Booking };
+      return data.ok && data.booking ? data.booking : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const requestExtend = async (input: ExtendBookingInput): Promise<ActionResult> => {
+    try {
+      const res = await fetch('/api/bookings/extend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok || !data.booking) {
+        return {
+          ok: false,
+          message: data.message || 'Gagal mengajukan perpanjangan durasi.',
+        };
+      }
+
+      setMyBooking(data.booking);
+      setBookings([data.booking]);
+      await refreshDashboard();
+
+      return data;
+    } catch {
+      return {
+        ok: false,
+        message: 'Gagal terhubung ke server saat mengajukan perpanjangan.',
+      };
+    }
+  };
+
+  const performHandover = async (bookingId: string): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/staff/bookings/${encodeURIComponent(bookingId)}/handover`, {
+        method: 'POST',
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok) {
+        return { ok: false, message: data.message || 'Gagal mengonfirmasi serah terima kunci.' };
+      }
+      await Promise.all([refreshStaffBookings(), refreshDashboard()]);
+      return data;
+    } catch {
+      return { ok: false, message: 'Gagal terhubung ke server saat konfirmasi kunci.' };
+    }
+  };
+
+  const confirmKeyHandover = (bookingId: string) => performHandover(bookingId);
+  const confirmExtendHandover = (bookingId: string) => performHandover(bookingId);
+
+  const completeBooking = async (bookingId: string): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/staff/bookings/${encodeURIComponent(bookingId)}/complete`, {
+        method: 'POST',
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok) {
+        return { ok: false, message: data.message || 'Gagal menyelesaikan peminjaman.' };
+      }
+      await Promise.all([refreshStaffBookings(), refreshDashboard()]);
+      return data;
+    } catch {
+      return { ok: false, message: 'Gagal terhubung ke server saat menyelesaikan peminjaman.' };
+    }
+  };
+
+  const cancelBooking = async (
+    bookingId: string,
+    reason = 'Dihanguskan manual oleh petugas (No-Show)'
+  ): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/staff/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok) {
+        return { ok: false, message: data.message || 'Gagal membatalkan booking.' };
+      }
+      await Promise.all([refreshStaffBookings(), refreshDashboard()]);
+      return data;
+    } catch {
+      return { ok: false, message: 'Gagal terhubung ke server saat membatalkan booking.' };
+    }
+  };
+
+  const updateRoomDetails = async (
+    roomId: string,
+    input: RoomUpdateInput
+  ): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/staff/rooms/${encodeURIComponent(roomId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok) {
+        return { ok: false, message: data.message || 'Gagal memperbarui kondisi ruangan.' };
+      }
+      await Promise.all([refreshStaffBookings(), refreshDashboard()]);
+      return data;
+    } catch {
+      return { ok: false, message: 'Gagal terhubung ke server saat menyimpan kondisi ruangan.' };
+    }
   };
 
   return (
     <RudisContext.Provider
       value={{
         rooms,
+        publicSlots,
+        myBooking,
         bookings,
-        simTime,
-        setSimTime,
+        staffBookings,
+        todayDate: clock.date,
+        currentTime: clock.time,
+        currentDay: clock.weekday,
         student,
-        loginStudent,
+        pendingOtp,
+        requestStudentOtp,
+        verifyStudentOtp,
+        clearPendingOtp,
         logoutStudent,
         staff,
         loginStaff,
         logoutStaff,
+        refreshDashboard,
+        refreshStaffBookings,
         createBooking,
+        getBookingByCode,
         requestExtend,
         confirmKeyHandover,
         confirmExtendHandover,
         completeBooking,
         cancelBooking,
-        updateRoomCondition,
-        resetMockData,
+        updateRoomDetails,
         isReady,
       }}
     >

@@ -6,515 +6,598 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
-  CalendarPlus,
   CheckCircle2,
   Clock,
-  RefreshCw,
+  Info,
+  Loader2,
   ShieldAlert,
   UserCheck,
 } from 'lucide-react';
 import { useRudis } from '@/context/RudisContext';
-import { HOUR_SLOTS, minutesToTime, timeToMinutes } from '@/lib/time';
+import { StudentShell } from '@/components/StudentShell';
+import { CircularTimePicker } from '@/components/CircularTimePicker';
+import { GUARANTEE_CARDS, STUDY_PROGRAMS } from '@/types/rudis';
+import {
+  CLOSE_TIME,
+  formatDurationLabel,
+  isWorkingDay,
+  minutesToTime,
+  OPEN_TIME,
+  timeToMinutes,
+} from '@/lib/time';
 
 function BookingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialRoom = searchParams.get('room') || '7.3';
+  const initialRoom = searchParams.get('room') || '';
 
-  const {
-    rooms,
-    bookings,
-    simTime,
-    student,
-    createBooking,
-    requestExtend,
-    isReady,
-  } = useRudis();
+  const { rooms, publicSlots, myBooking, currentTime, currentDay, student, createBooking, isReady } =
+    useRudis();
 
-  const [mode, setMode] = useState<'new' | 'extend'>('new');
   const [roomId, setRoomId] = useState(initialRoom);
-  const [startTime, setStartTime] = useState('11:00');
-  const [durationHours, setDurationHours] = useState<1 | 2>(2);
+  const [rawStartTime, setRawStartTime] = useState<string | null>(null);
+  const [rawEndTime, setRawEndTime] = useState<string | null>(null);
   const [customName, setCustomName] = useState<string | null>(null);
-  const name = customName ?? student?.name ?? '';
-  const [phone, setPhone] = useState('081234567890');
-  const [memberCount, setMemberCount] = useState(3);
-  const [purpose, setPurpose] = useState('Diskusi Tugas Kelompok');
+  const [customStudyProgram, setCustomStudyProgram] = useState<string | null>(null);
+  const [customEmail, setCustomEmail] = useState<string | null>(null);
+  const [customPhone, setCustomPhone] = useState<string | null>(null);
 
-  // Extend mode state
-  const [selectedActiveId, setSelectedActiveId] = useState('');
-  const [extendHours, setExtendHours] = useState<1 | 2>(2);
+  const defaultName =
+    student?.name && student.name !== `Mahasiswa ${student.nim}` ? student.name : '';
+  const name = customName ?? defaultName;
+  const studyProgram = customStudyProgram ?? student?.studyProgram ?? '';
+  const email = customEmail ?? student?.contactEmail ?? '';
+  const phone = customPhone ?? student?.phone ?? '';
+  const [memberCount, setMemberCount] = useState(3);
+  const [purpose, setPurpose] = useState('');
+  const [guaranteeCard, setGuaranteeCard] = useState('KTM');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (!isReady) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 text-center text-sm text-slate-500">
-        Memuat formulir...
-      </div>
+      <StudentShell breadcrumb="Form Booking" mobileTitle="Form Booking RUDIS">
+        <div className="py-16 text-center text-sm text-[#475569]">Memuat formulir...</div>
+      </StudentShell>
     );
   }
 
-  const endTime = minutesToTime(
-    Math.min(timeToMinutes('17:00'), timeToMinutes(startTime) + durationHours * 60)
+  const openMin = timeToMinutes(OPEN_TIME);
+  const closeMin = timeToMinutes(CLOSE_TIME);
+  const nowMin = timeToMinutes(currentTime);
+  const isWithinHours = nowMin >= openMin && nowMin <= closeMin - 5;
+
+  const minStartMin = Math.min(closeMin - 5, Math.max(openMin, nowMin));
+  const maxStartMin = closeMin - 5; // 16:55
+  const minStartTime = minutesToTime(minStartMin);
+  const maxStartTime = minutesToTime(maxStartMin);
+
+  const startMin = Math.max(
+    minStartMin,
+    Math.min(maxStartMin, rawStartTime ? timeToMinutes(rawStartTime) : minStartMin)
   );
+  const startTime = minutesToTime(startMin);
 
-  const activeRoomsForExtend = bookings.filter((b) => b.status === 'active');
+  const minEndMin = Math.min(closeMin, startMin + 5);
+  const maxEndMin = Math.min(closeMin, startMin + 120);
+  const minEndTime = minutesToTime(minEndMin);
+  const maxEndTime = minutesToTime(maxEndMin);
 
-  const selectedExtendBooking =
-    activeRoomsForExtend.find((b) => b.id === selectedActiveId) ||
-    activeRoomsForExtend[0];
+  const endMin = Math.max(
+    minEndMin,
+    Math.min(maxEndMin, rawEndTime ? timeToMinutes(rawEndTime) : maxEndMin)
+  );
+  const endTime = minutesToTime(endMin);
+  const durationMinutes = endMin - startMin;
 
-  const handleSubmitNew = (e: React.FormEvent) => {
+  const handleStartTimeChange = (nextStart: string) => {
+    const nextStartMin = timeToMinutes(nextStart);
+    const prevDuration = Math.max(5, Math.min(120, endMin - startMin));
+    const nextEndMin = Math.min(closeMin, nextStartMin + prevDuration);
+    setRawStartTime(nextStart);
+    setRawEndTime(minutesToTime(nextEndMin));
+  };
+
+  const selectedRoom =
+    rooms.find((r) => r.id === roomId && r.status !== 'maintenance') ||
+    rooms.find((r) => r.id === roomId) ||
+    rooms.find((r) => r.status === 'active') ||
+    rooms[0];
+  const effectiveRoomId = selectedRoom?.id || '';
+  const selectedRoomSlots = publicSlots.filter((s) => s.roomId === effectiveRoomId);
+  const conflictingSlot = selectedRoomSlots.find((s) => {
+    const sStart = timeToMinutes(s.startTime);
+    const sEnd = timeToMinutes(s.endTime);
+    return startMin < sEnd && endMin > sStart;
+  });
+  const workingDay = isWorkingDay(currentDay);
+  const hasActiveSession =
+    Boolean(myBooking) &&
+    (myBooking?.status === 'waiting_confirmation' ||
+      myBooking?.status === 'active' ||
+      myBooking?.status === 'waiting_extend');
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
-    const result = createBooking({
-      roomId,
+    setSubmitting(true);
+    const res = await createBooking({
+      roomId: effectiveRoomId,
       startTime,
       endTime,
       name,
+      studyProgram,
+      email,
       phone,
       memberCount,
       purpose,
+      guaranteeCard,
     });
-    if (!result.ok || !result.booking) {
-      setError(result.message);
+    setSubmitting(false);
+    if (!res.ok || !res.booking) {
+      setError(res.message);
       return;
     }
-    router.push(`/ticket/${result.booking.bookingCode}`);
-  };
-
-  const handleSubmitExtend = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!student) {
-      setError('Silakan login dengan email mahasiswa perwakilan baru terlebih dahulu.');
-      return;
-    }
-    if (!selectedExtendBooking) {
-      setError('Tidak ada ruangan yang sedang dipakai saat ini.');
-      return;
-    }
-
-    const newEndTime = minutesToTime(
-      Math.min(
-        timeToMinutes('17:00'),
-        timeToMinutes(selectedExtendBooking.endTime) + extendHours * 60
-      )
-    );
-
-    const result = requestExtend({
-      bookingId: selectedExtendBooking.id,
-      newEndTime,
-      newRepNim: student.nim,
-      newRepName: name || student.name,
-      newRepPhone: phone,
-      memberCount,
-    });
-
-    if (!result.ok || !result.booking) {
-      setError(result.message);
-      return;
-    }
-    router.push(`/ticket/${result.booking.bookingCode}`);
+    router.push(`/ticket/${res.booking.bookingCode}`);
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F294A]">
-            Formulir Peminjaman & Perpanjangan RUDIS
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Jam simulasi saat ini: <strong className="font-mono">{simTime} WIB</strong> •
-            Batas layanan hingga 17:00 WIB
-          </p>
-        </div>
-
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('new');
-              setError('');
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              mode === 'new'
-                ? 'bg-[#0F294A] text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <CalendarPlus className="h-3.5 w-3.5" />
-            <span>Booking / Pinjam Baru</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('extend');
-              setError('');
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              mode === 'extend'
-                ? 'bg-[#0F294A] text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Perpanjang Waktu</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Login status bar */}
-      {!student ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Anda belum login dengan email kampus</p>
-              <p className="text-amber-800">
-                Untuk mengajukan booking atau perpanjangan, silakan login OTP menggunakan{' '}
-                <code className="font-mono">nim@student.universitaspertamina.ac.id</code>.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/login"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 font-semibold text-slate-950 hover:bg-amber-400 transition self-start sm:self-auto"
-          >
-            <span>Login OTP Sekarang</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-emerald-600" />
-            <span>
-              Terverifikasi sebagai <strong>{student.name}</strong> (
-              <span className="font-mono">{student.email}</span>)
-            </span>
-          </div>
-          <Link href="/login" className="font-semibold underline hover:text-emerald-700">
-            Ganti Akun
-          </Link>
-        </div>
-      )}
-
-      {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
-          <div>
-            <p className="font-semibold">Pengajuan Ditolak Sistem</p>
-            <p className="mt-0.5">{error}</p>
-          </div>
-        </div>
-      )}
-
-      {mode === 'new' ? (
-        <form
-          onSubmit={handleSubmitNew}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Pilih Ruang Diskusi *
-              </label>
-              <select
-                value={roomId}
-                onChange={(e) => setRoomId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-              >
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id} disabled={r.status === 'maintenance'}>
-                    {r.name} (Lt. {r.floor}) — {r.furnitureType}
-                    {r.status === 'maintenance' ? ' [MAINTENANCE]' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Jumlah Anggota (Min. 3 Orang) *
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                required
-                value={memberCount}
-                onChange={(e) => setMemberCount(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-              />
-              <p className="mt-1 text-[11px] text-slate-500">
-                Sudah termasuk perwakilan; semua wajib isi Data Mahasiswa di komputer perpus.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Jam Mulai *
-              </label>
-              <select
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-mono focus:border-blue-600 focus:outline-none"
-              >
-                {HOUR_SLOTS.slice(0, -1).map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot} WIB
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Durasi Peminjaman (Maks. 2 Jam) *
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[1, 2].map((hr) => (
-                  <button
-                    key={hr}
-                    type="button"
-                    onClick={() => setDurationHours(hr as 1 | 2)}
-                    className={`rounded-xl border py-2.5 text-xs font-semibold transition cursor-pointer ${
-                      durationHours === hr
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {hr} Jam (s/d{' '}
-                    {minutesToTime(
-                      Math.min(timeToMinutes('17:00'), timeToMinutes(startTime) + hr * 60)
-                    )}
-                    )
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <hr className="border-slate-100" />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                NIM Perwakilan (Dari Akun Login)
-              </label>
-              <input
-                type="text"
-                disabled
-                value={student?.nim || 'Belum login'}
-                className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 font-mono text-sm text-slate-600"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Nama Perwakilan (Sesuai KTM) *
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Contoh: Siti Nurhaliza"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                No. Telepon / WhatsApp *
-              </label>
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="08xxxxxxxxxx"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Tujuan Pemakaian *
-              </label>
-              <input
-                type="text"
-                required
-                value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
-                placeholder="Contoh: Kerja Kelompok / Rapat"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1">
-            <p className="font-semibold text-slate-800">Pengingat Prosedur di Lt. 9:</p>
-            <p>
-              Setelah submit, Anda akan memperoleh <strong>Kode Booking</strong>. Kunci baru
-              diberikan setelah seluruh anggota mengisi <strong>Data Mahasiswa</strong> di komputer
-              perpustakaan dan perwakilan menitipkan <strong>KTM asli</strong> di resepsionis.
+    <StudentShell breadcrumb="Form Booking" mobileTitle="Form Booking RUDIS">
+      <div className="space-y-6">
+        {/* Title & Mode Toggle */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-[#0F172A]">Formulir Peminjaman RUDIS</h1>
+            <p className="text-xs sm:text-sm text-[#475569]">
+              Lengkapi 10 data peminjaman ruang diskusi sesuai form perpustakaan (maks. 120 menit).
             </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={!student}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 disabled:from-gray-300 disabled:to-gray-300 disabled:shadow-none disabled:cursor-not-allowed transition-all cursor-pointer"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Buat Booking & Dapatkan Kode</span>
-          </button>
-        </form>
-      ) : (
-        <form
-          onSubmit={handleSubmitExtend}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5"
-        >
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-            <p className="font-semibold">Syarat Wajib Perpanjangan Waktu:</p>
-            <ul className="list-disc pl-4 space-y-0.5">
-              <li>Sudah memakai ruangan <strong>lebih dari 1 jam (&gt; 60 menit)</strong>.</li>
-              <li>Slot jam berikutnya belum di-booking mahasiswa lain.</li>
-              <li>Maksimal 1x perpanjangan (maks. 2 jam) & tidak melewati 17:00.</li>
-              <li>
-                Wajib memakai <strong>identitas perwakilan berbeda</strong> dan{' '}
-                <strong>menukar KTM</strong> di resepsionis Lt. 9.
-              </li>
-            </ul>
+          <div className="inline-flex rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+            <span className="rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-5 py-2 text-xs font-semibold text-white shadow-xs">
+              Booking Baru
+            </span>
+            <Link
+              href="/extend"
+              className="rounded-lg px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
+            >
+              Perpanjang (Extend)
+            </Link>
           </div>
+        </div>
 
-          {activeRoomsForExtend.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
-              Tidak ada ruangan yang berstatus <strong>Sedang Dipakai</strong> saat ini.
+        {/* Operational Day & Hours Notice */}
+        {!workingDay && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-4 text-xs text-[#991B1B]">
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              Hari <strong>{currentDay}</strong> perpustakaan tutup. Peminjaman hanya berlaku{' '}
+              <strong>Senin–Jumat, 08:00–17:00 WIB</strong>.
+            </span>
+          </div>
+        )}
+
+        {workingDay && !isWithinHours && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-4 text-xs text-[#991B1B]">
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              Saat ini pukul <strong>{currentTime} WIB</strong> (di luar jam peminjaman). Peminjaman
+              RUDIS hanya dapat diajukan pada jam operasional{' '}
+              <strong>08:00–17:00 WIB</strong>.
+            </span>
+          </div>
+        )}
+
+        {hasActiveSession && myBooking && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 bg-[#EDF7FF] p-4 text-xs text-[#004494]">
+            <div>
+              <p className="font-bold">
+                Anda masih memiliki sesi aktif/menunggu ({myBooking.bookingCode})
+              </p>
+              <p className="mt-0.5 text-[#334155]">
+                1 NIM hanya dapat meminjam 1 ruangan dalam satu waktu sampai sesi selesai atau
+                dibatalkan staf.
+              </p>
             </div>
-          ) : (
-            <>
+            <Link
+              href={`/ticket/${myBooking.bookingCode}`}
+              className="rudis-btn-primary inline-flex shrink-0 items-center gap-1.5 px-4 py-2 font-semibold self-start sm:self-auto"
+            >
+              <span>Lihat Tiket Aktif</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {!student ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#D97706]/30 bg-[#FEF3C7] p-4 text-xs text-[#92400E]">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Pilih Ruangan yang Sedang Dipakai *
-                </label>
-                <select
-                  value={selectedExtendBooking?.id || ''}
-                  onChange={(e) => setSelectedActiveId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-                >
-                  {activeRoomsForExtend.map((b) => {
-                    const elapsed = timeToMinutes(simTime) - timeToMinutes(b.startTime);
-                    return (
-                      <option key={b.id} value={b.id}>
-                        RUDIS {b.roomId} ({b.startTime}–{b.endTime}) • Kode {b.bookingCode} •
-                        Berjalan {Math.max(0, elapsed)} menit
-                      </option>
-                    );
-                  })}
-                </select>
-                {selectedExtendBooking && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>
-                      Peminjam awal NIM{' '}
-                      <strong className="font-mono">
-                        {selectedExtendBooking.representativeNim}
-                      </strong>{' '}
-                      • Durasi berjalan:{' '}
-                      <strong>
-                        {Math.max(
-                          0,
-                          timeToMinutes(simTime) - timeToMinutes(selectedExtendBooking.startTime)
-                        )}{' '}
-                        menit
-                      </strong>
-                    </span>
-                  </p>
-                )}
+                <p className="font-bold">Login OTP Mahasiswa Diperlukan</p>
+                <p className="mt-0.5">
+                  Verifikasi email <code className="font-mono">@student.universitaspertamina.ac.id</code> untuk mengisi NIM otomatis.
+                </p>
               </div>
+            </div>
+            <Link
+              href="/login"
+              className="rudis-btn-primary inline-flex shrink-0 items-center gap-1.5 px-4 py-2 font-semibold self-start sm:self-auto"
+            >
+              <span>Login OTP</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-4 py-3 text-xs text-[#166534]">
+            <span className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4" />
+              Terverifikasi: <strong>{student.name}</strong> ({student.email})
+            </span>
+            <Link href="/login" className="font-semibold underline">
+              Ganti Akun
+            </Link>
+          </div>
+        )}
+
+        {error && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-4 text-xs text-[#991B1B]">
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Pengajuan Ditolak</p>
+              <p className="mt-0.5">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {/* 12-Col Grid (Form 8 cols + Sticky Ringkasan 4 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-span-8 rudis-card p-5 sm:p-6 space-y-6"
+          >
+            {/* Section 1: Data Penanggung Jawab (Field 1–6) */}
+            <div className="space-y-4">
+              <h2 className="border-b border-slate-200/70 pb-2 text-sm sm:text-base font-bold text-[#0F172A]">
+                1. Data Penanggung Jawab &amp; Kegiatan
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Tambahan Durasi Perpanjangan *
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[1, 2].map((hr) => (
-                      <button
-                        key={hr}
-                        type="button"
-                        onClick={() => setExtendHours(hr as 1 | 2)}
-                        className={`rounded-xl border py-2.5 text-xs font-semibold transition cursor-pointer ${
-                          extendHours === hr
-                            ? 'border-blue-600 bg-blue-50 text-blue-800'
-                            : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        +{hr} Jam
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Jumlah Anggota Saat Ini (Min. 3) *
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    1. NIM *
                   </label>
                   <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    required
-                    value={memberCount}
-                    onChange={(e) => setMemberCount(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                    type="text"
+                    disabled
+                    value={student?.nim || 'Belum login'}
+                    className="w-full rounded-lg border border-slate-200/70 bg-[#F1F5F9] px-3.5 py-2.5 font-mono text-sm text-[#475569]"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Nama Perwakilan Baru (Sesuai KTM Baru) *
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    2. Nama *
                   </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setCustomName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                    placeholder="Masukkan nama lengkap"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    No. Telepon Perwakilan Baru *
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    3. Program Studi *
+                  </label>
+                  <select
+                    required
+                    value={studyProgram}
+                    onChange={(e) => setCustomStudyProgram(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  >
+                    <option value="">Pilih Program Studi</option>
+                    {STUDY_PROGRAMS.map((prodi) => (
+                      <option key={prodi} value={prodi}>
+                        {prodi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    4. Email Aktif *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setCustomEmail(e.target.value)}
+                    placeholder="nama@email.com"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    5. Kontak WA Penanggung jawab *
                   </label>
                   <input
                     type="tel"
                     required
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                    onChange={(e) => setCustomPhone(e.target.value)}
+                    placeholder="0812xxxxxxxx"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    6. Keperluan Kegiatan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    placeholder="Contoh: Diskusi Tugas Besar"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
                   />
                 </div>
               </div>
+            </div>
 
+            {/* Section 2: Detail Peminjaman Ruangan (Field 7–10) */}
+            <div className="space-y-4">
+              <h2 className="border-b border-slate-200/70 pb-2 text-sm sm:text-base font-bold text-[#0F172A]">
+                2. Detail Ruangan, Jam Peminjaman &amp; Jaminan
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    7. Jumlah Anggota (Min. 3 Orang) *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={memberCount}
+                    onChange={(e) => setMemberCount(Number(e.target.value))}
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F172A]">
+                    10. Kartu Jaminan *
+                  </label>
+                  <select
+                    required
+                    value={guaranteeCard}
+                    onChange={(e) => setGuaranteeCard(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  >
+                    <option value="">Pilih Kartu Jaminan</option>
+                    {GUARANTEE_CARDS.map((card) => (
+                      <option key={card} value={card}>
+                        {card === 'KTM' ? 'KTM (Kartu Tanda Mahasiswa)' : card}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#0F172A]">
+                  9. Ruang Diskusi yang Dipinjam *
+                </label>
+                <select
+                  value={effectiveRoomId}
+                  onChange={(e) => setRoomId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                >
+                  {rooms.map((r) => (
+                    <option key={r.id} value={r.id} disabled={r.status === 'maintenance'}>
+                      {r.id} — {r.name} (Lantai {r.floor} • {r.furnitureType})
+                      {r.status === 'maintenance' ? ' [MAINTENANCE]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-[#0F172A]">
+                  8. Jam Peminjaman (Maksimal 120 Menit) *
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <CircularTimePicker
+                    label="Jam Mulai (HH:MM) *"
+                    value={startTime}
+                    onChange={handleStartTimeChange}
+                    minTime={minStartTime}
+                    maxTime={maxStartTime}
+                    disabled={!workingDay || !isWithinHours}
+                    helperText={`Mulai ${minStartTime} s.d. ${maxStartTime} WIB (Sekarang: ${currentTime}).`}
+                  />
+
+                  <CircularTimePicker
+                    label="Jam Selesai (Maks. +2 Jam) *"
+                    value={endTime}
+                    onChange={(nextEnd) => setRawEndTime(nextEnd)}
+                    minTime={minEndTime}
+                    maxTime={maxEndTime}
+                    disabled={!workingDay || !isWithinHours}
+                    helperTone="accent"
+                    helperText={`Durasi: ${formatDurationLabel(durationMinutes)} • Batas 17:00 WIB`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {conflictingSlot && (
+              <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
+                <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  Jadwal{' '}
+                  <strong className="font-mono">
+                    {startTime}–{endTime} WIB
+                  </strong>{' '}
+                  di <strong>RUDIS {effectiveRoomId}</strong> bentrok dengan slot terisi pukul{' '}
+                  <strong className="font-mono">
+                    {conflictingSlot.startTime}–{conflictingSlot.endTime} WIB
+                  </strong>
+                  . Silakan geser jam mulai/selesai atau pilih ruangan lain.
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-slate-200/70 pt-4">
+              <Link
+                href="/"
+                className="rounded-lg border border-slate-200/80 bg-white px-5 py-2.5 text-center text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9] transition"
+              >
+                Batal
+              </Link>
               <button
                 type="submit"
-                disabled={!student}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 disabled:from-gray-300 disabled:to-gray-300 disabled:shadow-none disabled:cursor-not-allowed transition-all cursor-pointer"
+                disabled={
+                  submitting ||
+                  !student ||
+                  !workingDay ||
+                  !isWithinHours ||
+                  hasActiveSession ||
+                  Boolean(conflictingSlot)
+                }
+                className="inline-flex items-center justify-center gap-2 rudis-btn-primary px-6 py-2.5 text-sm font-semibold disabled:bg-[#CBD5E1] disabled:text-[#64748B] disabled:cursor-not-allowed transition cursor-pointer"
               >
-                <RefreshCw className="h-4 w-4" />
-                <span>Ajukan Perpanjangan Waktu</span>
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Menyimpan Booking...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Buat Kode Booking</span>
+                  </>
+                )}
               </button>
-            </>
-          )}
-        </form>
-      )}
-    </div>
+            </div>
+          </form>
+
+          {/* Right Column: Live Summary Card */}
+          <aside className="lg:col-span-4 rudis-card p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
+              <h2 className="text-base font-bold text-[#0F172A]">Ringkasan Jadwal</h2>
+              <span className="rounded-full bg-[#D9EEFF] px-3 py-1 text-[11px] font-semibold text-[#0058B8]">
+                Booking Awal
+              </span>
+            </div>
+
+            <dl className="space-y-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Ruangan</dt>
+                <dd className="font-bold text-[#0F172A]">
+                  {selectedRoom?.name} (Lt. {selectedRoom?.floor})
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Waktu</dt>
+                <dd className="font-mono font-bold text-[#0270D6]">
+                  {startTime} – {endTime} WIB
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Durasi</dt>
+                <dd className="font-semibold text-[#0F172A]">
+                  {formatDurationLabel(durationMinutes)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Program Studi</dt>
+                <dd className="font-semibold text-[#0F172A] text-right">{studyProgram || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Anggota</dt>
+                <dd className="font-semibold text-[#0F172A]">{memberCount} Orang</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Kartu Jaminan</dt>
+                <dd className="font-semibold text-[#0F172A]">{guaranteeCard || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Batas Ambil Kunci</dt>
+                <dd className="font-semibold text-[#92400E]">10 Menit di Lt. 9</dd>
+              </div>
+            </dl>
+
+            <div className="rounded-xl bg-[#EDF7FF] p-3.5 text-xs text-[#004494] space-y-1.5">
+              <p className="flex items-center gap-1.5 font-bold">
+                <Info className="h-4 w-4 shrink-0 text-[#0270D6]" />
+                <span>Syarat Wajib di Lantai 9</span>
+              </p>
+              <p className="leading-relaxed">
+                1. Isi Data Mahasiswa seluruh anggota di PC perpustakaan.
+              </p>
+              <p className="leading-relaxed">
+                2. Serahkan kartu jaminan ({guaranteeCard || 'KTM'}) untuk ditukar dengan kunci ruangan.
+              </p>
+            </div>
+
+            {/* Jadwal Terisi Hari Ini pada Ruangan Terpilih */}
+            <div className="border-t border-slate-200/70 pt-3.5 space-y-2 text-xs">
+              <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                <Clock className="h-3.5 w-3.5 text-[#0270D6]" />
+                <span>Slot Terisi Hari Ini ({selectedRoom?.name || 'Ruangan'})</span>
+              </p>
+              {selectedRoomSlots.length === 0 ? (
+                <p className="rounded-lg bg-emerald-50/80 px-3 py-2 text-[11px] text-emerald-700">
+                  Belum ada jadwal yang terisi hari ini.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedRoomSlots.map((slot) => {
+                    const isClashing =
+                      startMin < timeToMinutes(slot.endTime) &&
+                      endMin > timeToMinutes(slot.startTime);
+                    return (
+                      <div
+                        key={slot.id}
+                        className={`flex items-center justify-between rounded-lg px-3 py-1.5 font-mono text-[11px] ${
+                          isClashing
+                            ? 'border border-[#DC2626]/30 bg-[#FEE2E2] text-[#991B1B]'
+                            : 'bg-[#F4F7FB] text-[#0F172A]'
+                        }`}
+                      >
+                        <span className="font-semibold">
+                          {slot.startTime}–{slot.endTime} WIB
+                        </span>
+                        <span className="font-sans">
+                          {isClashing
+                            ? 'Bentrok'
+                            : slot.bookingStatus === 'active'
+                            ? 'Dipakai'
+                            : slot.bookingStatus === 'waiting_extend'
+                            ? 'Extend'
+                            : 'Dibooking'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </StudentShell>
   );
 }
 
@@ -522,9 +605,9 @@ export default function BookingPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center text-sm text-slate-500">
-          Memuat halaman booking...
-        </div>
+        <StudentShell breadcrumb="Form Booking" mobileTitle="Form Booking RUDIS">
+          <div className="py-16 text-center text-sm text-[#475569]">Memuat formulir...</div>
+        </StudentShell>
       }
     >
       <BookingContent />

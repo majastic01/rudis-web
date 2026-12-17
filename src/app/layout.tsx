@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist_Mono, Poppins } from 'next/font/google';
 import './globals.css';
 import { RudisProvider } from '@/context/RudisContext';
-import { Navbar } from '@/components/Navbar';
-import { DemoControlPill } from '@/components/DemoControlPill';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const poppins = Poppins({
+  variable: '--font-poppins',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 const geistMono = Geist_Mono({
@@ -16,50 +15,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'RUDIS — Peminjaman Ruang Diskusi Perpustakaan Universitas Pertamina',
+  title: 'RUDIS — Layanan Ruang Diskusi Perpustakaan',
   description:
-    'Sistem peminjaman, booking, dan ketersediaan real-time Ruang Diskusi (RUDIS) Perpustakaan Universitas Pertamina oleh Tim Majastic.',
+    'Sistem peminjaman, booking, dan monitor ketersediaan 12 Ruang Diskusi (RUDIS) Perpustakaan Universitas Pertamina.',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-gray-900">
-        <RudisProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <footer className="border-t border-gray-200 bg-gray-900 py-8 text-gray-400">
-            <div className="mx-auto max-w-7xl px-4 md:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-              <div>
-                <p className="text-sm font-bold text-white">
-                  RUDIS — Perpustakaan Universitas Pertamina
-                </p>
-                <p className="mt-1">
-                  Lantai 7 & 8 (10 Ruang Diskusi) • Resepsionis & Pengambilan Kunci di Lantai 9
-                </p>
-              </div>
-              <div className="text-center sm:text-right">
-                <p>
-                  Built by{' '}
-                  <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
-                    Majastic
-                  </span>{' '}
-                  • Kolaborasi Uji Coba Sukarela
-                </p>
-                <p className="mt-1 text-gray-500">
-                  Karyawan Perpustakaan?{' '}
-                  <a href="/staff/login" className="text-blue-400 hover:underline font-medium">
-                    Masuk ke Portal Resepsionis →
-                  </a>
-                </p>
-              </div>
-            </div>
-          </footer>
-          <DemoControlPill />
-        </RudisProvider>
+      <body className="min-h-full bg-[#F4F7FB] text-[#0F172A]">
+        <RudisProvider>{children}</RudisProvider>
       </body>
     </html>
   );

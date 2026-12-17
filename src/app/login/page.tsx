@@ -3,243 +3,195 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CheckCircle2,
-  KeyRound,
-  Mail,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react';
+import { AlertCircle, Hash, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { useRudis } from '@/context/RudisContext';
-import { DUMMY_STUDENT_PRESETS } from '@/data/mockData';
+import { MinimalAuthShell } from '@/components/MinimalAuthShell';
+
+const STUDENT_DOMAIN = 'student.universitaspertamina.ac.id';
+
+function extractNimDigits(raw: string): string {
+  const localPart = raw.split('@')[0] ?? raw;
+  return localPart.replace(/\D/g, '').slice(0, 15);
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginStudent, student } = useRudis();
+  const { requestStudentOtp, student } = useRudis();
 
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  const [nim, setNim] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [consent, setConsent] = useState(true);
-  const [step, setStep] = useState<'email' | 'otp'>('email');
-  const [generatedOtp, setGeneratedOtp] = useState('');
-  const [otpInput, setOtpInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const emailPattern = /^([0-9]+)@student\.universitaspertamina\.ac\.id$/i;
+  const fullEmail = nim ? `${nim}@${STUDENT_DOMAIN}` : '';
 
-  const handleRequestOtp = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
-    const trimmed = email.trim().toLowerCase();
-    const match = trimmed.match(emailPattern);
-
-    if (!match) {
-      setError(
-        'Format email harus nim@student.universitaspertamina.ac.id (contoh: 105221001@student.universitaspertamina.ac.id)'
-      );
+    if (!nim || nim.length < 5) {
+      setError('Masukkan NIM mahasiswa (minimal 5 digit angka) terlebih dahulu.');
       return;
     }
-
     if (!consent) {
-      setError('Mohon setujui pernyataan penggunaan data untuk melanjutkan.');
+      setError('Mohon centang persetujuan penggunaan data sesuai UU PDP terlebih dahulu.');
       return;
     }
 
-    const mockCode = String(Math.floor(100000 + Math.random() * 900000));
-    setGeneratedOtp(mockCode);
-    setOtpInput(mockCode); // Auto-fill di demo agar penguji mudah mencoba
-    setStep('otp');
-  };
+    setLoading(true);
+    const res = await requestStudentOtp(fullEmail, rememberMe);
+    setLoading(false);
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (otpInput.trim() !== generatedOtp) {
-      setError('Kode OTP tidak sesuai. Silakan periksa kembali kode simulasi di atas.');
+    if (!res.ok) {
+      setError(res.message);
       return;
     }
-
-    const trimmed = email.trim().toLowerCase();
-    const nim = trimmed.split('@')[0];
-    const preset = DUMMY_STUDENT_PRESETS.find((p) => p.nim === nim);
-
-    loginStudent({
-      nim,
-      email: trimmed,
-      name: name.trim() || preset?.name || `Mahasiswa ${nim}`,
-    });
-
-    router.push('/booking');
-  };
-
-  const applyPreset = (nim: string, presetName: string) => {
-    setEmail(`${nim}@student.universitaspertamina.ac.id`);
-    setName(presetName);
-    setError('');
+    router.push('/login/otp');
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#F8F9FA] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 shadow-xl space-y-6">
-        <div className="space-y-2 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
-            <Mail className="h-6 w-6" />
-          </div>
-          <h1 className="text-xl font-extrabold text-gray-900">
-            Login Mahasiswa via Outlook OTP
-          </h1>
-          <p className="text-xs text-slate-500">
-            Gunakan email resmi kampus berformat{' '}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-700">
-              nim@student.universitaspertamina.ac.id
-            </code>
-          </p>
-        </div>
+    <MinimalAuthShell>
+      <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
+        <div className="h-1.5 w-full rudis-accent-bar" />
 
-        {student && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 flex items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">Anda sudah login sebagai {student.name}</p>
-              <p className="font-mono">{student.email}</p>
-            </div>
-            <Link
-              href="/booking"
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
-            >
-              Ke Form Booking
-            </Link>
+        <div className="p-6 sm:p-8 space-y-6">
+          {/* Step Indicator */}
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0270D6]" />
+              Login OTP Outlook
+            </span>
+            <span className="text-[11px] font-medium text-[#475569]">
+              Langkah 1 dari 2
+            </span>
           </div>
-        )}
 
-        {/* Quick-Fill Demo Students */}
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-2">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-            <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-            Akun Simulasi Cepat (Khusus Demo):
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {DUMMY_STUDENT_PRESETS.map((preset) => (
-              <button
-                key={preset.nim}
-                type="button"
-                onClick={() => applyPreset(preset.nim, preset.name)}
-                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100 transition cursor-pointer"
+          <div className="space-y-1.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
+              Verifikasi Mahasiswa
+            </h1>
+            <p className="text-xs leading-5 text-[#475569]">
+              Masukkan NIM Anda untuk menerima kode OTP 6 digit di email Outlook kampus
+              Universitas Pertamina.
+            </p>
+          </div>
+
+          {student && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]">
+              <div>
+                <p className="font-semibold">Aktif: {student.name}</p>
+                <p className="font-mono text-[11px]">{student.nim}</p>
+              </div>
+              <Link
+                href="/booking"
+                className="rounded-lg bg-[#166534] px-3 py-1.5 font-semibold text-white"
               >
-                {preset.name} ({preset.nim})
-              </button>
-            ))}
-          </div>
-        </div>
+                Ke Booking →
+              </Link>
+            </div>
+          )}
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+          {error && (
+            <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        {step === 'email' ? (
-          <form onSubmit={handleRequestOtp} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Email Outlook Mahasiswa *
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="student-nim" className="block text-xs font-semibold text-[#0F172A]">
+                NIM Mahasiswa
               </label>
-              <input
-                type="email"
-                required
-                placeholder="105221001@student.universitaspertamina.ac.id"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-              />
+              <div className="flex flex-col sm:flex-row rounded-xl border border-slate-200/80 bg-white overflow-hidden transition-all focus-within:border-[#058EFF] focus-within:ring-2 focus-within:ring-[#058EFF]/18">
+                <div className="relative flex-1 flex items-center">
+                  <Hash className="absolute left-3.5 h-4 w-4 text-[#64748B] pointer-events-none" />
+                  <input
+                    id="student-nim"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="username"
+                    required
+                    disabled={loading}
+                    value={nim}
+                    onChange={(e) => setNim(extractNimDigits(e.target.value))}
+                    placeholder="Contoh: 105223046"
+                    className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm font-mono font-medium tracking-wide text-[#0F172A] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+                <div className="flex items-center bg-[#F4F7FB] border-t sm:border-t-0 sm:border-l border-slate-200/80 px-3 py-2 sm:py-2.5 text-[11px] font-mono font-medium text-[#0270D6] select-none shrink-0">
+                  @{STUDENT_DOMAIN}
+                </div>
+              </div>
+              <p className="text-[11px] text-[#475569]">
+                {fullEmail ? (
+                  <>
+                    OTP akan dikirim ke:{' '}
+                    <span className="font-mono font-semibold text-[#004494]">{fullEmail}</span>
+                  </>
+                ) : (
+                  'Cukup ketik angka NIM saja — domain Outlook kampus otomatis terpasang.'
+                )}
+              </p>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Nama Lengkap (Opsional di demo)
-              </label>
+            <label className="flex items-start gap-2.5 rounded-xl bg-[#EDF7FF]/70 border border-[#058EFF]/20 p-3 text-[11px] leading-relaxed text-[#0F172A] cursor-pointer">
               <input
-                type="text"
-                placeholder="Nama sesuai KTM"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-200/90 text-[#0270D6] accent-[#0270D6]"
               />
-            </div>
+              <div>
+                <span className="font-semibold text-[#004494]">
+                  Ingat perangkat ini selama 7 hari
+                </span>
+                <p className="text-[#475569]">
+                  Tidak perlu minta OTP ulang saat membuka website. Aktifkan hanya di HP/laptop
+                  pribadi, jangan di komputer umum perpustakaan.
+                </p>
+              </div>
+            </label>
 
-            <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600 cursor-pointer">
+            <label className="flex items-start gap-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200/70 p-3 text-[11px] leading-relaxed text-[#475569] cursor-pointer">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                className="mt-0.5 h-4 w-4 rounded border-slate-200/90 text-[#0270D6] accent-[#0270D6]"
               />
               <span>
-                Saya menyetujui data NIM, email kampus, dan nomor telepon digunakan
-                hanya untuk verifikasi & operasional peminjaman RUDIS Perpustakaan
-                Universitas Pertamina (UU PDP).
+                Saya menyetujui penggunaan data identitas (NIM, nama, email, dan nomor telepon)
+                untuk keperluan administrasi peminjaman RUDIS sesuai{' '}
+                <Link href="/privacy" className="font-semibold text-[#0270D6] underline">
+                  Kebijakan Privasi (UU PDP)
+                </Link>
+                .
               </span>
             </label>
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:scale-[1.01] cursor-pointer"
+              disabled={loading}
+              className="w-full inline-flex items-center justify-center gap-2 rudis-btn-primary px-4 py-3 text-sm font-semibold cursor-pointer"
             >
-              <span>Kirim Kode OTP ke Outlook</span>
-              <ArrowRight className="h-4 w-4" />
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Mengirim Kode OTP ke Outlook...</span>
+                </>
+              ) : (
+                <>
+                  <Mail className="h-4 w-4" />
+                  <span>Kirim Kode OTP ke Outlook</span>
+                </>
+              )}
             </button>
           </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-center space-y-1">
-              <p className="text-xs text-blue-800">
-                [Simulasi Email Terkirim dari Akun Perpustakaan ke{' '}
-                <strong className="font-mono">{email}</strong>]
-              </p>
-              <p className="text-xs text-blue-700">Kode OTP Anda:</p>
-              <p className="font-mono text-2xl font-bold tracking-widest text-blue-950">
-                {generatedOtp}
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Masukkan 6-Digit Kode OTP
-              </label>
-              <div className="relative">
-                <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 font-mono text-base tracking-widest focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setStep('email')}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                Ganti Email
-              </button>
-              <button
-                type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition cursor-pointer"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Verifikasi & Masuk</span>
-              </button>
-            </div>
-          </form>
-        )}
+        </div>
       </div>
-    </div>
+    </MinimalAuthShell>
   );
 }
