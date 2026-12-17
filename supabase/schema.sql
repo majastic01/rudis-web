@@ -37,14 +37,13 @@ end;
 $$;
 
 -- ============================================================================
--- TABEL 1: rooms (Master 10 Ruang Diskusi Lt. 7 & Lt. 8)
+-- TABEL 1: rooms (Master 12 Ruang Diskusi Lt. 7 & Lt. 8 — Ruang 1-6)
 -- ============================================================================
 create table public.rooms (
   id text primary key,
   floor smallint not null check (floor in (7, 8)),
   name text not null,
   furniture_type text not null,
-  capacity smallint not null default 6 check (capacity >= 3),
   condition_note text not null default 'Kondisi baik.',
   status text not null default 'active' check (status in ('active', 'maintenance')),
   updated_at timestamptz not null default now()
@@ -79,7 +78,9 @@ create table public.students (
   nim text not null unique,
   email text not null unique,
   full_name text not null,
+  study_program text not null default '',
   phone text not null,
+  contact_email text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -109,7 +110,8 @@ create table public.bookings (
   booking_code text not null unique,
   room_id text not null references public.rooms(id) on update cascade,
   student_id uuid not null references public.students(id) on delete restrict,
-  booking_date date not null default ((now() at time zone 'Asia/Jakarta')::date),
+  booking_date date not null default ((now() at time zone 'Asia/Jakarta')::date)
+    check (extract(isodow from booking_date) between 1 and 5),
   start_time time not null check (start_time >= time '08:00' and start_time < time '17:00'),
   end_time time not null check (
     end_time > start_time
@@ -118,11 +120,13 @@ create table public.bookings (
   ),
   member_count smallint not null check (member_count >= 3),
   purpose text not null,
-  extra_data jsonb not null default '{}'::jsonb,
+  contact_email text not null default '',
+  guarantee_card text not null default 'KTM' check (guarantee_card in ('KTM', 'KTP', 'SIM')),
   status text not null default 'waiting_confirmation'
     check (status in ('waiting_confirmation', 'active', 'waiting_extend', 'completed', 'cancelled')),
   is_walk_in boolean not null default false,
   confirmation_deadline_at timestamptz,
+  sheet_synced_at timestamptz,
   cancel_reason text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -148,16 +152,21 @@ create table public.booking_extensions (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null unique references public.bookings(id) on delete cascade,
   new_student_id uuid not null references public.students(id) on delete restrict,
-  extend_date date not null default ((now() at time zone 'Asia/Jakarta')::date),
-  start_time time not null check (start_time >= time '09:00' and start_time < time '17:00'),
+  extend_date date not null default ((now() at time zone 'Asia/Jakarta')::date)
+    check (extract(isodow from extend_date) between 1 and 5),
+  start_time time not null check (start_time >= time '08:00' and start_time < time '17:00'),
   end_time time not null check (
     end_time > start_time
     and end_time <= time '17:00'
     and (end_time - start_time) <= interval '2 hours'
   ),
   member_count smallint not null check (member_count >= 3),
+  purpose text not null,
+  contact_email text not null default '',
+  guarantee_card text not null default 'KTM' check (guarantee_card in ('KTM', 'KTP', 'SIM')),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   confirmation_deadline_at timestamptz,
+  sheet_synced_at timestamptz,
   reviewed_by uuid references public.staff_users(id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
@@ -242,31 +251,41 @@ create table public.audit_logs (
 );
 
 -- ============================================================================
--- SEED DATA AWAL: 10 Ruangan & Master Fasilitas
+-- SEED DATA AWAL: 12 Ruangan (7.1-7.6 & 8.1-8.6) & Master Fasilitas
 -- ============================================================================
-insert into public.rooms (id, floor, name, furniture_type, capacity, condition_note, status)
+insert into public.rooms (id, floor, name, furniture_type, condition_note, status)
 values
-  ('7.1', 7, 'RUDIS 7.1', 'Meja Bundar & Kursi Biasa', 6, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('7.2', 7, 'RUDIS 7.2', 'Meja Panjang & Sofa', 8, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('7.3', 7, 'RUDIS 7.3', 'Meja Bundar & Kursi Biasa', 5, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('7.4', 7, 'RUDIS 7.4', 'Meja Panjang & Kursi Biasa', 6, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('7.5', 7, 'RUDIS 7.5', 'Meja Panjang & Sofa', 8, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('8.1', 8, 'RUDIS 8.1', 'Meja Bundar & Kursi Biasa', 6, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('8.2', 8, 'RUDIS 8.2', 'Meja Panjang & Sofa', 8, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('8.3', 8, 'RUDIS 8.3', 'Meja Bundar & Kursi Biasa', 5, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('8.4', 8, 'RUDIS 8.4', 'Meja Panjang & Kursi Biasa', 6, 'Kondisi baik (detail menyesuaikan survei).', 'active'),
-  ('8.5', 8, 'RUDIS 8.5', 'Meja Panjang & Sofa', 8, 'Kondisi baik (detail menyesuaikan survei).', 'active');
+  ('7.1', 7, 'RUDIS 7.1', 'Meja bundar, 6 kursi', 'AC normal, siap digunakan.', 'active'),
+  ('7.2', 7, 'RUDIS 7.2', 'Sofa & meja panjang', 'AC normal, cocok untuk diskusi kelompok besar.', 'active'),
+  ('7.3', 7, 'RUDIS 7.3', 'Meja bundar, 5 kursi', 'Non-AC — ventilasi normal.', 'active'),
+  ('7.4', 7, 'RUDIS 7.4', 'Meja panjang, 8 kursi', 'AC normal, TV / HDMI tersedia.', 'active'),
+  ('7.5', 7, 'RUDIS 7.5', 'Meja bundar, 6 kursi', 'AC mati (sedang perbaikan teknisi).', 'maintenance'),
+  ('7.6', 7, 'RUDIS 7.6', 'Meja panjang, 6 kursi', 'AC normal.', 'active'),
+  ('8.1', 8, 'RUDIS 8.1', 'Meja bundar, 6 kursi', 'AC normal.', 'active'),
+  ('8.2', 8, 'RUDIS 8.2', 'Sofa & meja panjang', 'AC normal, spidol baru tersedia.', 'active'),
+  ('8.3', 8, 'RUDIS 8.3', 'Meja bundar, 5 kursi', 'AC normal.', 'active'),
+  ('8.4', 8, 'RUDIS 8.4', 'Kursi kuliah 8 unit', 'AC normal, siap digunakan.', 'active'),
+  ('8.5', 8, 'RUDIS 8.5', 'Meja panjang, 6 kursi', 'AC dalam perbaikan — agak hangat.', 'active'),
+  ('8.6', 8, 'RUDIS 8.6', 'Sofa & meja rendah', 'AC normal, siap digunakan.', 'active');
 
 insert into public.facilities (code, name)
 values
   ('AC', 'Air Conditioner (AC)'),
-  ('WHITEBOARD', 'Whiteboard & Spidol'),
-  ('POWER_OUTLET', 'Stopkontak Listrik');
+  ('WHITEBOARD', 'Whiteboard'),
+  ('SPIDOL', 'Spidol'),
+  ('TV_HDMI', 'TV / HDMI'),
+  ('LAMPU', 'Lampu Normal');
 
 insert into public.room_facilities (room_id, facility_id, condition_status)
-select r.id, f.id, 'good'
+select r.id, f.id,
+  case
+    when r.id = '7.5' and f.code = 'AC' then 'broken'
+    when r.id = '8.5' and f.code = 'AC' then 'issue'
+    else 'good'
+  end
 from public.rooms r
-cross join public.facilities f;
+cross join public.facilities f
+where not (r.id = '7.3' and f.code = 'AC');
 
 -- ============================================================================
 -- VIEW PUBLIK AMAN (UU PDP): Hanya tampilkan jadwal slot aktif tanpa data pribadi
@@ -310,3 +329,16 @@ create policy "Public can read facilities"
 
 create policy "Public can read room_facilities"
   on public.room_facilities for select to anon, authenticated using (true);
+
+-- ============================================================================
+-- PERMISSIONS: Pastikan backend (service_role) punya akses penuh pada schema public
+-- ============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant all privileges on all routines in schema public to service_role;
+
+alter default privileges in schema public
+  grant all on tables to service_role;
+alter default privileges in schema public
+  grant all on sequences to service_role;
