@@ -1,66 +1,120 @@
 export type RoomStatus = 'active' | 'maintenance';
+export type AcStatus = 'normal' | 'issue' | 'broken' | 'none';
+export type WeekdayName =
+  | 'Senin'
+  | 'Selasa'
+  | 'Rabu'
+  | 'Kamis'
+  | 'Jumat'
+  | 'Sabtu'
+  | 'Minggu';
 
 export type BookingStatus =
-  | 'waiting_confirmation' // Sudah dapat kode booking, menunggu cek Data Mahasiswa + KTM di Lt. 9
-  | 'active'               // Kunci sudah diserahkan, ruangan sedang dipakai
-  | 'waiting_extend'       // Pengajuan perpanjangan menunggu verifikasi ulang + tukar KTM di Lt. 9
-  | 'completed'            // Kunci & KTM sudah dikembalikan
-  | 'cancelled';           // Dibatalkan mahasiswa atau dihanguskan manual oleh petugas
+  | 'waiting_confirmation'
+  | 'active'
+  | 'waiting_extend'
+  | 'completed'
+  | 'cancelled';
 
 export interface Room {
-  id: string;              // e.g. "7.1", "8.2"
+  id: string;              // "7.1" .. "7.6", "8.1" .. "8.6"
   floor: 7 | 8;
-  name: string;            // e.g. "RUDIS 7.1"
-  furnitureType: string;   // e.g. "Meja Bundar & 6 Kursi Biasa" | "Meja Panjang & Sofa"
-  capacity: number;
-  facilities: string[];    // e.g. ["Whiteboard", "AC", "Stopkontak"]
-  conditionNote: string;   // e.g. "AC mati — gunakan kipas/ventilasi" atau "Kondisi baik"
+  roomNumber: number;      // 1 .. 6
+  name: string;            // "RUDIS 7.1"
+  furnitureType: string;   // e.g. "Meja bundar, 6 kursi" | "Sofa & meja panjang"
+  shortTag: 'Standar' | 'Sofa';
+  acStatus: AcStatus;
+  facilities: string[];    // e.g. ["Whiteboard", "Spidol", "TV / HDMI", "Lampu Normal"]
+  conditionNote: string;
   status: RoomStatus;
 }
 
+export const STUDY_PROGRAMS = [
+  'Teknik Perminyakan',
+  'Teknik Geofisika',
+  'Teknik Geologi',
+  'Teknik Mesin',
+  'Teknik Kimia',
+  'Teknik Elektro',
+  'Teknik Logistik',
+  'Teknik Sipil',
+  'Teknik Lingkungan',
+  'Kimia',
+  'Ilmu Komputer',
+  'Manajemen',
+  'Ilmu Ekonomi',
+  'Ilmu Komunikasi',
+  'Hubungan Internasional',
+] as const;
+
+export const GUARANTEE_CARDS = ['KTM', 'KTP', 'SIM'] as const;
+
 export interface Booking {
   id: string;
-  bookingCode: string;     // e.g. "RDS-101"
+  bookingCode: string;     // Standardized: RDS-2612-XXXX
   roomId: string;
   date: string;            // YYYY-MM-DD
-  startTime: string;       // "HH:MM" (08:00 - 16:00)
-  endTime: string;         // "HH:MM" (09:00 - 17:00)
+  startTime: string;       // "HH:MM"
+  endTime: string;         // "HH:MM"
   representativeNim: string;
   representativeName: string;
+  studyProgram: string;    // Program Studi
   representativeEmail: string;
-  phone: string;
+  phone: string;           // Kontak WA Penanggung jawab
   memberCount: number;     // min 3
-  purpose: string;
+  purpose: string;         // Keperluan Kegiatan
+  guaranteeCard: string;   // Kartu Jaminan (KTM / KTP / SIM)
   status: BookingStatus;
   isWalkIn?: boolean;
   extendCount: number;     // max 1
-  extendedFromId?: string;
   extendedByNim?: string;
   extendedByName?: string;
+  extendedByStudyProgram?: string;
+  extendedByEmail?: string;
   extendedByPhone?: string;
-  extendedEndTime?: string;
   pendingExtendEndTime?: string;
   pendingExtendNim?: string;
   pendingExtendName?: string;
+  pendingExtendStudyProgram?: string;
+  pendingExtendEmail?: string;
   pendingExtendPhone?: string;
   pendingExtendMemberCount?: number;
-  ktmHeldByName: string;   // Nama pemilik KTM yang sedang dititipkan di resepsionis
+  pendingExtendPurpose?: string;
+  pendingExtendGuaranteeCard?: string;
+  ktmHeldByName: string;
   ktmHeldByNim: string;
-  createdAt: string;
+  createdAt: string;       // "HH:MM"
+  confirmationDeadlineAt?: string; // "HH:MM" (createdAt + 10m initial / + 5m extend)
   keyGivenAt?: string;
   returnedAt?: string;
   cancelReason?: string;
 }
 
+export interface PublicRoomSlot {
+  id: string;
+  roomId: string;
+  slotDate: string;
+  startTime: string;
+  endTime: string;
+  slotType: 'initial' | 'extension';
+  bookingStatus: BookingStatus;
+}
+
 export interface StudentSession {
   nim: string;
   email: string;
+  contactEmail?: string;
   name: string;
+  studyProgram?: string;
+  phone?: string;
+  initials: string;
 }
 
 export interface StaffSession {
+  id?: string;
   name: string;
   role: string;
+  roleCode?: 'staff' | 'manager';
   email: string;
   initials: string;
 }
