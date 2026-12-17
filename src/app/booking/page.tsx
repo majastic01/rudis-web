@@ -154,13 +154,13 @@ function BookingContent() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
-            <span className="rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-5 py-2 text-xs font-semibold text-white shadow-xs">
+          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+            <span className="flex-1 sm:flex-initial text-center rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-4 sm:px-5 py-2 text-xs font-semibold text-white shadow-xs">
               Booking Baru
             </span>
             <Link
               href="/extend"
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
+              className="flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
             >
               Perpanjang (Extend)
             </Link>

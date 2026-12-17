@@ -55,7 +55,7 @@ export default function LoginPage() {
       <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
         <div className="h-1.5 w-full rudis-accent-bar" />
 
-        <div className="p-6 sm:p-8 space-y-6">
+        <div className="p-5 sm:p-8 space-y-6">
           {/* Step Indicator */}
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
@@ -78,14 +78,14 @@ export default function LoginPage() {
           </div>
 
           {student && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]">
-              <div>
-                <p className="font-semibold">Aktif: {student.name}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">Aktif: {student.name}</p>
                 <p className="font-mono text-[11px]">{student.nim}</p>
               </div>
               <Link
                 href="/booking"
-                className="rounded-lg bg-[#166534] px-3 py-1.5 font-semibold text-white"
+                className="shrink-0 rounded-lg bg-[#166534] px-3 py-1.5 font-semibold text-white"
               >
                 Ke Booking →
               </Link>
@@ -121,7 +121,7 @@ export default function LoginPage() {
                     className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm font-mono font-medium tracking-wide text-[#0F172A] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none disabled:opacity-60"
                   />
                 </div>
-                <div className="flex items-center bg-[#F4F7FB] border-t sm:border-t-0 sm:border-l border-slate-200/80 px-3 py-2 sm:py-2.5 text-[11px] font-mono font-medium text-[#0270D6] select-none shrink-0">
+                <div className="flex items-center bg-[#F4F7FB] border-t sm:border-t-0 sm:border-l border-slate-200/80 px-3 py-2 sm:py-2.5 text-[10px] sm:text-[11px] font-mono font-medium text-[#0270D6] select-none break-all sm:shrink-0">
                   @{STUDENT_DOMAIN}
                 </div>
               </div>

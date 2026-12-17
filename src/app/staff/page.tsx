@@ -738,11 +738,11 @@ export default function StaffDashboardPage() {
                           }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="flex items-start gap-3.5">
-                              <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg bg-[#EDF7FF] font-mono text-xs font-bold text-[#004494]">
+                            <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+                              <div className="flex h-11 w-14 sm:w-16 shrink-0 items-center justify-center rounded-lg bg-[#EDF7FF] font-mono text-xs font-bold text-[#004494]">
                                 {b.roomId}
                               </div>
-                              <div className="space-y-1">
+                              <div className="min-w-0 flex-1 space-y-1 break-words">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-mono text-xs font-bold text-[#0270D6]">
                                     #{b.bookingCode}
@@ -941,9 +941,9 @@ export default function StaffDashboardPage() {
                             isOverstay ? 'border-l-4 border-l-rose-500 ring-1 ring-rose-500/20' : ''
                           }`}
                         >
-                          <div className="flex items-start gap-3.5">
+                          <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
                             <div
-                              className={`flex h-11 w-20 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold ${
+                              className={`flex h-11 w-16 sm:w-20 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] sm:text-xs font-bold ${
                                 isOverstay
                                   ? 'bg-[#FEE2E2] text-[#B91C1C]'
                                   : 'bg-[#EDF7FF] text-[#004494]'
@@ -951,7 +951,7 @@ export default function StaffDashboardPage() {
                             >
                               RUDIS {b.roomId}
                             </div>
-                            <div className="space-y-1">
+                            <div className="min-w-0 flex-1 space-y-1 break-words">
                               <div className="flex flex-wrap items-center gap-2">
                                 <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                                   {activeRepName}
@@ -1793,17 +1793,19 @@ export default function StaffDashboardPage() {
 
       {/* Mode Layar Penuh QR Harian Meja Resepsionis Lt. 9 */}
       {qrFullscreen && qrState.dataUrl && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0F172A]/95 p-6 text-white backdrop-blur-xs">
-          <button
-            type="button"
-            onClick={() => setQrFullscreen(false)}
-            className="absolute right-6 top-6 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-            <span>Tutup Layar Penuh</span>
-          </button>
+        <div className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-[#0F172A]/95 p-3 sm:p-6 text-white backdrop-blur-xs">
+          <div className="mt-auto mb-3 flex w-full max-w-md justify-end shrink-0">
+            <button
+              type="button"
+              onClick={() => setQrFullscreen(false)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+              <span>Tutup Layar Penuh</span>
+            </button>
+          </div>
 
-          <div className="max-w-md w-full rounded-3xl bg-white p-8 text-center text-[#0F172A] shadow-2xl space-y-5">
+          <div className="mb-auto max-w-md w-full rounded-3xl bg-white p-5 sm:p-8 text-center text-[#0F172A] shadow-2xl space-y-4 sm:space-y-5">
             <div className="space-y-1">
               <p className="text-xs font-bold uppercase tracking-widest text-[#0270D6]">
                 RUDIS Perpustakaan Lt. 9
@@ -1814,12 +1816,12 @@ export default function StaffDashboardPage() {
               </p>
             </div>
 
-            <div className="mx-auto inline-block rounded-2xl border-2 border-[#058EFF]/30 bg-white p-3 shadow-sm">
+            <div className="mx-auto inline-block max-w-full rounded-2xl border-2 border-[#058EFF]/30 bg-white p-2.5 sm:p-3 shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={qrState.dataUrl}
                 alt="QR Code Harian Walk-in RUDIS"
-                className="h-72 w-72 sm:h-80 sm:w-80"
+                className="h-52 w-52 min-[380px]:h-64 min-[380px]:w-64 sm:h-80 sm:w-80"
               />
             </div>
 

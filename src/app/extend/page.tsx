@@ -272,14 +272,14 @@ function ExtendContent() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
             <Link
               href="/booking"
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
+              className="flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
             >
               Booking Baru
             </Link>
-            <span className="rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-4 py-2 text-xs font-semibold text-white shadow-xs">
+            <span className="flex-1 sm:flex-initial text-center rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-xs">
               Perpanjang (Extend)
             </span>
           </div>
@@ -802,9 +802,9 @@ function ExtendContent() {
                               </span>
                             </button>
                           </div>
-                          <p className="text-[11px] text-[#64748B] flex items-center gap-1">
-                            <Mail className="h-3 w-3 shrink-0" />
-                            <span>
+                          <p className="text-[11px] text-[#64748B] flex items-start gap-1.5">
+                            <Mail className="h-3 w-3 shrink-0 mt-0.5" />
+                            <span className="min-w-0 break-all">
                               Tujuan Outlook:{' '}
                               <span className="font-mono text-[#0F172A]">
                                 {cleanRepNim || 'nim_baru'}@student.universitaspertamina.ac.id

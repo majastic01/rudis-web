@@ -137,7 +137,7 @@ export default function OtpVerifyPage() {
       <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
         <div className="h-1.5 w-full rudis-accent-bar" />
 
-        <div className="p-6 sm:p-8 space-y-5">
+        <div className="p-5 sm:p-8 space-y-5">
           {/* Step Indicator */}
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
@@ -201,7 +201,7 @@ export default function OtpVerifyPage() {
                 Masukkan 6 Digit Kode OTP
               </label>
 
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                 {digits.map((d, idx) => (
                   <input
                     key={idx}
@@ -215,12 +215,12 @@ export default function OtpVerifyPage() {
                     value={d}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                    className="h-12 w-full rounded-xl border border-slate-200/80 bg-white text-center font-mono text-lg font-bold text-[#0F172A] focus:border-[#058EFF] focus:scale-105 focus:outline-none focus:ring-4 focus:ring-[#058EFF]/18 transition-all disabled:opacity-60"
+                    className="h-11 sm:h-12 w-full min-w-0 rounded-xl border border-slate-200/80 bg-white text-center font-mono text-base sm:text-lg font-bold text-[#0F172A] focus:border-[#058EFF] focus:scale-105 focus:outline-none focus:ring-4 focus:ring-[#058EFF]/18 transition-all disabled:opacity-60"
                   />
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                 <span className="text-[#475569]">
                   Berlaku <strong className="font-mono text-[#0F172A]">{mm}:{ss}</strong>
                 </span>

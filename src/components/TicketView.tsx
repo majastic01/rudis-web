@@ -137,7 +137,7 @@ export function TicketView({ booking }: TicketViewProps) {
             <p className="text-[11px] sm:text-xs font-medium uppercase tracking-widest text-white/80">
               KODE BOOKING RUDIS
             </p>
-            <p className="font-mono text-[28px] sm:text-4xl font-bold tracking-wider leading-tight">
+            <p className="font-mono text-2xl sm:text-4xl font-bold tracking-wider leading-tight break-all">
               {booking.bookingCode}
             </p>
           </div>
@@ -169,7 +169,9 @@ export function TicketView({ booking }: TicketViewProps) {
             <div>
               <p className="text-[11px] font-medium text-slate-600">Perwakilan</p>
               <p className="mt-0.5 text-xs sm:text-base font-semibold text-slate-900 truncate">
-                {booking.pendingExtendName || booking.representativeName}
+                {booking.pendingExtendName ||
+                  booking.extendedByName ||
+                  booking.representativeName}
               </p>
             </div>
             <div>
@@ -193,11 +195,11 @@ export function TicketView({ booking }: TicketViewProps) {
                 </div>
                 <div className="space-y-0.5">
                   <h3 className="text-xs sm:text-sm font-semibold text-slate-900">
-                    Isi Data Mahasiswa di PC Perpus
+                    Isi Data Mahasiswa di SIUP
                   </h3>
                   <p className="text-xs leading-relaxed text-slate-600">
                     Seluruh anggota kelompok (minimal 3 orang) wajib mengisi formulir Data Mahasiswa
-                    di komputer layanan Lt. 9.
+                    pada sistem SIUP di komputer layanan Lt. 9.
                   </p>
                 </div>
               </div>
@@ -220,15 +222,27 @@ export function TicketView({ booking }: TicketViewProps) {
             </div>
           </div>
 
-          {/* Footer Actions: Mobile = Primary Extend on TOP & Kembali BELOW (#40:5086); Desktop = Kembali LEFT & Extend RIGHT (#45:1557) */}
+          {/* Footer Actions: Sembunyikan tombol extend jika sesi selesai/batal/sudah extend/sedang menunggu extend */}
           <div className="flex flex-col sm:flex-row-reverse sm:items-center sm:justify-between gap-2.5 border-t border-slate-200/80 pt-3 sm:pt-4">
-            <Link
-              href={`/extend?code=${encodeURIComponent(booking.bookingCode)}`}
-              className="rudis-btn-primary inline-flex items-center justify-center gap-1.5 px-6 py-2.5 text-sm font-semibold"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>Ajukan Perpanjangan (Extend)</span>
-            </Link>
+            {(booking.status === 'active' || booking.status === 'waiting_confirmation') &&
+              booking.extendCount === 0 &&
+              (booking.isWalkIn ? (
+                <a
+                  href="/api/walkin/enter?mode=extend"
+                  className="rudis-btn-primary inline-flex items-center justify-center gap-1.5 px-6 py-2.5 text-sm font-semibold"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  <span>Perpanjang Walk-in</span>
+                </a>
+              ) : (
+                <Link
+                  href={`/extend?code=${encodeURIComponent(booking.bookingCode)}`}
+                  className="rudis-btn-primary inline-flex items-center justify-center gap-1.5 px-6 py-2.5 text-sm font-semibold"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  <span>Ajukan Perpanjangan (Extend)</span>
+                </Link>
+              ))}
 
             <Link
               href="/"

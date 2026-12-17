@@ -142,11 +142,11 @@ export function CircularTimePicker({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="rudis-animate-fade fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            className="rudis-animate-fade fixed inset-0 z-[999] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-2.5 sm:p-4 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           >
           <div
-            className="rudis-animate-scale-in w-full max-w-[340px] overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+            className="rudis-animate-scale-in my-auto w-full max-w-[340px] max-h-[92dvh] overflow-y-auto rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Digital Time Display */}
@@ -201,8 +201,8 @@ export function CircularTimePicker({
             </div>
 
             {/* Analog Circular Clock Face */}
-            <div className="flex flex-col items-center px-5 pt-5 pb-4 space-y-4">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
+            <div className="flex flex-col items-center px-3 sm:px-5 pt-4 sm:pt-5 pb-4 space-y-3 sm:space-y-4">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[11px] font-medium text-slate-500">
                 <span
                   className={`rounded-full px-2.5 py-0.5 ${
                     step === 'hour'
@@ -224,8 +224,8 @@ export function CircularTimePicker({
                 </span>
               </div>
 
-              {/* 264x264 Round Dial */}
-              <div className="relative h-[264px] w-[264px] select-none rounded-full border border-slate-200/90 bg-slate-100/90 shadow-inner">
+              {/* 264x264 Round Dial (terskala otomatis pada layar < 375px agar tidak kepotong) */}
+              <div className="relative h-[264px] w-[264px] scale-[0.88] min-[375px]:scale-100 origin-top -mb-7 min-[375px]:mb-0 select-none rounded-full border border-slate-200/90 bg-slate-100/90 shadow-inner">
                 {/* Inner subtle ring guide for 24h hours */}
                 {step === 'hour' && (
                   <div className="pointer-events-none absolute inset-[48px] rounded-full border border-dashed border-slate-300/70" />

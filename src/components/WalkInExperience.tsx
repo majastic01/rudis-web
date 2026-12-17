@@ -423,11 +423,11 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-bold text-[#004494] ring-1 ring-inset ring-blue-600/15">
-              <QrCode className="h-3.5 w-3.5" />
-              QR Harian Resepsionis Lt. 9 ({tokenState.date}) • Batas Peringatan 30 Detik
+            <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl sm:rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-bold text-[#004494] ring-1 ring-inset ring-blue-600/15">
+              <QrCode className="h-3.5 w-3.5 shrink-0" />
+              <span>QR Harian Resepsionis Lt. 9 ({tokenState.date}) • Batas Peringatan 30 Detik</span>
             </span>
-            <h1 className="text-2xl font-bold text-[#0F172A]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
               {tab === 'booking'
                 ? 'Booking Walk-in RUDIS (Tanpa Login)'
                 : 'Perpanjangan Walk-in RUDIS (Tanpa Login)'}
@@ -439,11 +439,11 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
             <button
               type="button"
               onClick={() => setTab('booking')}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                 tab === 'booking'
                   ? 'bg-gradient-to-r from-[#058EFF] to-[#026AD4] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#0F172A]'
@@ -454,7 +454,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
             <button
               type="button"
               onClick={() => setTab('extend')}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                 tab === 'extend'
                   ? 'bg-gradient-to-r from-[#058EFF] to-[#026AD4] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#0F172A]'

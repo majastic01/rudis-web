@@ -284,15 +284,15 @@ export function StudentShell({
                   </nav>
                 </>
               ) : (
-                <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-[0_4px_12px_rgba(5,142,255,0.28)] group-hover:scale-105 transition-transform">
+                <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
+                  <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-[0_4px_12px_rgba(5,142,255,0.28)] group-hover:scale-105 transition-transform">
                     <DoorOpen className="h-4 w-4" />
                   </div>
-                  <div className="truncate">
+                  <div className="min-w-0">
                     <p className="text-sm sm:text-base font-bold leading-tight text-slate-900 truncate">
                       RUDIS Perpustakaan
                     </p>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
                       Ruang Diskusi • Lt. 7 &amp; Lt. 8
                     </p>
                   </div>
@@ -342,9 +342,9 @@ export function StudentShell({
               ) : (
                 <Link
                   href="/login"
-                  className="rudis-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+                  className="rudis-btn-primary inline-flex shrink-0 items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-semibold whitespace-nowrap"
                 >
-                  <User className="h-3.5 w-3.5" />
+                  <User className="h-3.5 w-3.5 shrink-0" />
                   <span>Login Mahasiswa</span>
                 </Link>
               )}

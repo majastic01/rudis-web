@@ -44,25 +44,30 @@ export async function GET() {
         if (activeRow) {
           myBooking = await hydrateSingleBooking(supabase, activeRow, true);
         } else {
-          // 2. Cek apakah NIM ini terdaftar sebagai perwakilan baru pada pengajuan extend pending
-          const { data: pendingExt } = await supabase
+          // 2. Cek apakah NIM ini terdaftar sebagai perwakilan baru pada perpanjangan pending atau approved (selama sesi masih aktif)
+          const { data: extRows } = await supabase
             .from('booking_extensions')
-            .select('booking_id')
+            .select('booking_id, status')
             .eq('new_student_id', studentRow.id)
-            .eq('status', 'pending')
+            .in('status', ['pending', 'approved'])
             .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+            .limit(3);
 
-          if (pendingExt?.booking_id) {
-            const { data: extBooking } = await supabase
+          const candidateIds = (extRows || []).map((e) => e.booking_id);
+          let matchedExtBooking = null;
+          if (candidateIds.length > 0) {
+            const { data: activeExtBookings } = await supabase
               .from('bookings')
               .select('*')
-              .eq('id', pendingExt.booking_id)
-              .maybeSingle();
-            if (extBooking) {
-              myBooking = await hydrateSingleBooking(supabase, extBooking, true);
-            }
+              .in('id', candidateIds)
+              .in('status', ['active', 'waiting_extend'])
+              .order('created_at', { ascending: false })
+              .limit(1);
+            matchedExtBooking = activeExtBookings?.[0] ?? null;
+          }
+
+          if (matchedExtBooking) {
+            myBooking = await hydrateSingleBooking(supabase, matchedExtBooking, true);
           } else {
             // 3. Fallback: booking terbaru hari ini yang tidak dibatalkan (misal status completed)
             const { data: todayDone } = await supabase
