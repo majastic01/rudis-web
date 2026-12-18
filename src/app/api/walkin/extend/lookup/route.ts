@@ -66,7 +66,6 @@ export async function POST(req: Request) {
       .from('bookings')
       .select('id, booking_code, room_id, student_id, booking_date, start_time, end_time, status, is_walk_in')
       .eq('booking_code', bookingCode)
-      .eq('booking_date', clock.date)
       .maybeSingle();
 
     if (bookErr) {
@@ -78,7 +77,7 @@ export async function POST(req: Request) {
 
     if (!bookingRow) {
       return NextResponse.json(
-        { ok: false, message: `Kode Booking ${bookingCode} tidak ditemukan untuk hari ini.` },
+        { ok: false, message: `Kode Booking ${bookingCode} tidak ditemukan.` },
         { status: 404 }
       );
     }
@@ -114,6 +113,16 @@ export async function POST(req: Request) {
     if (bookingRow.status === 'completed' || bookingRow.status === 'cancelled') {
       return NextResponse.json(
         { ok: false, message: `Sesi ${bookingCode} sudah berakhir atau dibatalkan.` },
+        { status: 400 }
+      );
+    }
+
+    if (bookingRow.booking_date !== clock.date) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Sesi Walk-in ${bookingCode} tercatat pada tanggal ${bookingRow.booking_date} (bukan hari ini) dan tidak dapat diperpanjang. Harap segera kembalikan kunci & KTM di Resepsionis Lt. 9.`,
+        },
         { status: 400 }
       );
     }

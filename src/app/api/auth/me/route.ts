@@ -28,7 +28,7 @@ export async function GET() {
     const phone = decryptPii(row?.phone) || undefined;
     const contactEmail = decryptPii(row?.contact_email) || undefined;
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       student: {
         nim: row?.nim || session.nim,
         email: row?.email || session.email,
@@ -39,6 +39,8 @@ export async function GET() {
         initials: makeInitials(name),
       },
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch {
     return NextResponse.json({ student: null });
   }

@@ -31,8 +31,17 @@ function BookingContent() {
   const searchParams = useSearchParams();
   const initialRoom = searchParams.get('room') || '';
 
-  const { rooms, publicSlots, myBooking, currentTime, currentDay, student, createBooking, isReady } =
-    useRudis();
+  const {
+    rooms,
+    publicSlots,
+    myBooking,
+    todayDate,
+    currentTime,
+    currentDay,
+    student,
+    createBooking,
+    isReady,
+  } = useRudis();
 
   const [roomId, setRoomId] = useState(initialRoom);
   const [rawStartTime, setRawStartTime] = useState<string | null>(null);
@@ -98,18 +107,34 @@ function BookingContent() {
     setRawEndTime(minutesToTime(nextEndMin));
   };
 
+  const isRoomHeldCarryover = (rId: string) =>
+    publicSlots.some(
+      (s) =>
+        s.roomId === rId &&
+        s.slotDate < todayDate &&
+        (s.bookingStatus === 'active' || s.bookingStatus === 'waiting_extend')
+    );
+
   const selectedRoom =
-    rooms.find((r) => r.id === roomId && r.status !== 'maintenance') ||
+    rooms.find((r) => r.id === roomId && r.status !== 'maintenance' && !isRoomHeldCarryover(r.id)) ||
     rooms.find((r) => r.id === roomId) ||
-    rooms.find((r) => r.status === 'active') ||
+    rooms.find((r) => r.status === 'active' && !isRoomHeldCarryover(r.id)) ||
     rooms[0];
   const effectiveRoomId = selectedRoom?.id || '';
   const selectedRoomSlots = publicSlots.filter((s) => s.roomId === effectiveRoomId);
-  const conflictingSlot = selectedRoomSlots.find((s) => {
-    const sStart = timeToMinutes(s.startTime);
-    const sEnd = timeToMinutes(s.endTime);
-    return startMin < sEnd && endMin > sStart;
-  });
+  const heldCarryoverSlot = selectedRoomSlots.find(
+    (s) =>
+      s.slotDate < todayDate &&
+      (s.bookingStatus === 'active' || s.bookingStatus === 'waiting_extend')
+  );
+  const todayRoomSlots = selectedRoomSlots.filter((s) => s.slotDate === todayDate);
+  const conflictingSlot =
+    heldCarryoverSlot ||
+    todayRoomSlots.find((s) => {
+      const sStart = timeToMinutes(s.startTime);
+      const sEnd = timeToMinutes(s.endTime);
+      return startMin < sEnd && endMin > sStart;
+    });
   const workingDay = isWorkingDay(currentDay);
   const hasActiveSession =
     Boolean(myBooking) &&
@@ -366,7 +391,7 @@ function BookingContent() {
                   </label>
                   <input
                     type="number"
-                    min={1}
+                    min={3}
                     required
                     value={memberCount}
                     onChange={(e) => setMemberCount(Number(e.target.value))}
@@ -403,12 +428,23 @@ function BookingContent() {
                   onChange={(e) => setRoomId(e.target.value)}
                   className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
                 >
-                  {rooms.map((r) => (
-                    <option key={r.id} value={r.id} disabled={r.status === 'maintenance'}>
-                      {r.id} — {r.name} (Lantai {r.floor} • {r.furnitureType})
-                      {r.status === 'maintenance' ? ' [MAINTENANCE]' : ''}
-                    </option>
-                  ))}
+                  {rooms.map((r) => {
+                    const held = isRoomHeldCarryover(r.id);
+                    return (
+                      <option
+                        key={r.id}
+                        value={r.id}
+                        disabled={r.status === 'maintenance' || held}
+                      >
+                        {r.id} — {r.name} (Lantai {r.floor} • {r.furnitureType})
+                        {r.status === 'maintenance'
+                          ? ' [MAINTENANCE]'
+                          : held
+                          ? ' [KUNCI BELUM KEMBALI]'
+                          : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -445,15 +481,25 @@ function BookingContent() {
               <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
-                  Jadwal{' '}
-                  <strong className="font-mono">
-                    {startTime}–{endTime} WIB
-                  </strong>{' '}
-                  di <strong>RUDIS {effectiveRoomId}</strong> bentrok dengan slot terisi pukul{' '}
-                  <strong className="font-mono">
-                    {conflictingSlot.startTime}–{conflictingSlot.endTime} WIB
-                  </strong>
-                  . Silakan geser jam mulai/selesai atau pilih ruangan lain.
+                  {heldCarryoverSlot ? (
+                    <>
+                      <strong>RUDIS {effectiveRoomId}</strong> sementara diblokir karena kunci sesi
+                      tanggal <strong className="font-mono">{heldCarryoverSlot.slotDate}</strong>{' '}
+                      belum dikembalikan ke Resepsionis Lt. 9. Silakan pilih ruangan lain.
+                    </>
+                  ) : (
+                    <>
+                      Jadwal{' '}
+                      <strong className="font-mono">
+                        {startTime}–{endTime} WIB
+                      </strong>{' '}
+                      di <strong>RUDIS {effectiveRoomId}</strong> bentrok dengan slot terisi pukul{' '}
+                      <strong className="font-mono">
+                        {conflictingSlot.startTime}–{conflictingSlot.endTime} WIB
+                      </strong>
+                      . Silakan geser jam mulai/selesai atau pilih ruangan lain.
+                    </>
+                  )}
                 </span>
               </div>
             )}
@@ -557,13 +603,19 @@ function BookingContent() {
                 <Clock className="h-3.5 w-3.5 text-[#0270D6]" />
                 <span>Slot Terisi Hari Ini ({selectedRoom?.name || 'Ruangan'})</span>
               </p>
-              {selectedRoomSlots.length === 0 ? (
-                <p className="rounded-lg bg-emerald-50/80 px-3 py-2 text-[11px] text-emerald-700">
-                  Belum ada jadwal yang terisi hari ini.
-                </p>
+              {todayRoomSlots.length === 0 ? (
+                heldCarryoverSlot ? (
+                  <p className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-800">
+                    Kunci dari tanggal {heldCarryoverSlot.slotDate} belum kembali ke Lt. 9.
+                  </p>
+                ) : (
+                  <p className="rounded-lg bg-emerald-50/80 px-3 py-2 text-[11px] text-emerald-700">
+                    Belum ada jadwal yang terisi hari ini.
+                  </p>
+                )
               ) : (
                 <div className="space-y-1.5">
-                  {selectedRoomSlots.map((slot) => {
+                  {todayRoomSlots.map((slot) => {
                     const isClashing =
                       startMin < timeToMinutes(slot.endTime) &&
                       endMin > timeToMinutes(slot.startTime);

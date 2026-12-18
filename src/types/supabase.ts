@@ -290,7 +290,15 @@ export interface Database {
           slot_type?: 'initial' | 'extension';
           is_active?: boolean;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'room_time_slots_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'bookings';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       ktm_custodies: {
         Row: {

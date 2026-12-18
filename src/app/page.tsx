@@ -19,20 +19,13 @@ import {
 } from 'lucide-react';
 import { useRudis } from '@/context/RudisContext';
 import { StudentShell } from '@/components/StudentShell';
-import { CLOSE_TIME, isWorkingDay, timeToMinutes } from '@/lib/time';
+import { evaluateRoomAvailability, RoomAvailabilitySummary } from '@/lib/roomAvailability';
+import { CLOSE_TIME, formatShortDateId, isWorkingDay, OPEN_TIME, timeToMinutes } from '@/lib/time';
 import { Room } from '@/types/rudis';
 
-interface RoomAvailability {
-  isFull: boolean;
-  isClosed: boolean;
-  availableText: string;
-  isImmediate: boolean;
-  conditionBadge: string | null;
-  occupiedSlots: { start: string; end: string; status: string }[];
-}
-
 export default function HomePage() {
-  const { rooms, publicSlots, myBooking, student, currentTime, currentDay, isReady } = useRudis();
+  const { rooms, publicSlots, myBooking, student, todayDate, currentTime, currentDay, isReady } =
+    useRudis();
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
   if (!isReady) {
@@ -47,89 +40,20 @@ export default function HomePage() {
 
   const workingDay = isWorkingDay(currentDay);
   const nowMin = timeToMinutes(currentTime);
-  const openMin = timeToMinutes('08:00');
+  const openMin = timeToMinutes(OPEN_TIME);
   const closeMin = timeToMinutes(CLOSE_TIME);
+  const totalOperationalMin = closeMin - openMin;
   const isLibraryOpenNow = workingDay && nowMin >= openMin && nowMin < closeMin;
 
-  const getRoomAvailability = (room: Room): RoomAvailability => {
-    const activeSlots = publicSlots
-      .filter((s) => s.roomId === room.id)
-      .map((s) => ({
-        start: s.startTime,
-        end: s.endTime,
-        status: s.bookingStatus,
-      }))
-      .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+  const getRoomAvailability = (room: Room): RoomAvailabilitySummary =>
+    evaluateRoomAvailability(room, publicSlots, workingDay, currentTime, todayDate);
 
-    let conditionBadge: string | null = null;
-    if (room.status === 'maintenance') {
-      conditionBadge = 'Maintenance';
-    } else if (room.acStatus === 'issue' || room.acStatus === 'broken') {
-      conditionBadge = 'AC Perbaikan';
-    } else if (room.acStatus === 'none') {
-      conditionBadge = 'Non-AC';
-    }
-
-    if (room.status === 'maintenance') {
-      return {
-        isFull: true,
-        isClosed: false,
-        availableText: 'FULL',
-        isImmediate: false,
-        conditionBadge,
-        occupiedSlots: activeSlots,
-      };
-    }
-
-    if (!workingDay || nowMin >= closeMin) {
-      return {
-        isFull: true,
-        isClosed: true,
-        availableText: 'TUTUP',
-        isImmediate: false,
-        conditionBadge,
-        occupiedSlots: activeSlots,
-      };
-    }
-
-    let cursor = Math.max(nowMin, openMin);
-    for (const slot of activeSlots) {
-      const sStart = timeToMinutes(slot.start);
-      const sEnd = timeToMinutes(slot.end);
-      if (cursor >= sStart && cursor < sEnd) {
-        cursor = sEnd;
-      }
-    }
-
-    if (cursor >= closeMin) {
-      return {
-        isFull: true,
-        isClosed: false,
-        availableText: 'FULL',
-        isImmediate: false,
-        conditionBadge,
-        occupiedSlots: activeSlots,
-      };
-    }
-
-    const isAvailableNow = cursor === nowMin && nowMin >= openMin;
-    const availableAt = `${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(
-      cursor % 60
-    ).padStart(2, '0')}`;
-
-    return {
-      isFull: false,
-      isClosed: false,
-      availableText: isAvailableNow ? 'Tersedia' : `${availableAt}*`,
-      isImmediate: isAvailableNow,
-      conditionBadge,
-      occupiedSlots: activeSlots,
-    };
-  };
-
-  const getAvailabilityPillClass = (avail: RoomAvailability) => {
+  const getAvailabilityPillClass = (avail: RoomAvailabilitySummary) => {
     if (avail.isClosed) {
       return 'bg-slate-100 text-slate-600 ring-slate-300/80 font-sans';
+    }
+    if (avail.isHeldCarryover) {
+      return 'bg-rose-50 text-rose-800 ring-rose-600/25 font-sans';
     }
     if (avail.isFull) {
       return 'bg-rose-50 text-rose-700 ring-rose-600/20 font-mono';
@@ -397,12 +321,21 @@ export default function HomePage() {
                                 {room.shortTag}
                               </span>
                               <span
-                                className={`w-full max-w-[106px] rounded-xl px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition-transform group-hover:scale-105 ${getAvailabilityPillClass(
+                                className={`w-full max-w-[106px] rounded-xl px-2.5 py-1.5 text-xs font-bold ring-1 ring-inset transition-transform group-hover:scale-105 ${getAvailabilityPillClass(
                                   avail
                                 )}`}
                               >
                                 {isMaint ? 'Tersedia' : avail.availableText}
                               </span>
+                              {!isMaint && avail.subLabel && (
+                                <span
+                                  className={`text-[10px] font-medium ${
+                                    avail.isHeldCarryover ? 'text-rose-700' : 'text-slate-500'
+                                  }`}
+                                >
+                                  {avail.subLabel}
+                                </span>
+                              )}
                             </div>
 
                             {isMaint && (
@@ -455,6 +388,15 @@ export default function HomePage() {
                           >
                             {isMaint ? 'Tersedia' : avail.availableText}
                           </span>
+                          {!isMaint && avail.subLabel && (
+                            <span
+                              className={`text-[10px] font-semibold ${
+                                avail.isHeldCarryover ? 'text-rose-700' : 'text-[#0270D6]'
+                              }`}
+                            >
+                              {avail.subLabel}
+                            </span>
+                          )}
                           <span className="text-[11px] font-medium text-slate-500">
                             {avail.conditionBadge || room.shortTag}
                           </span>
@@ -523,10 +465,14 @@ export default function HomePage() {
                       ? 'Maintenance (Tidak Bisa Dipinjam)'
                       : selectedAvailability.isClosed
                       ? 'Perpustakaan Tutup (Buka Senin–Jumat 08:00–17:00 WIB)'
+                      : selectedAvailability.isHeldCarryover
+                      ? `Kunci Kemarin (${formatShortDateId(selectedAvailability.heldFromDate || '')}) Belum Kembali`
                       : selectedAvailability.isFull
                       ? 'Penuh Hingga 17:00 WIB'
                       : selectedAvailability.isImmediate
-                      ? 'Tersedia Sekarang'
+                      ? selectedAvailability.subLabel
+                        ? `Tersedia Sekarang (${selectedAvailability.subLabel} WIB)`
+                        : 'Tersedia Sekarang'
                       : `Tersedia mulai ${selectedAvailability.availableText.replace('*', '')} WIB`}
                   </span>
                   {selectedRoom.status !== 'maintenance' &&
@@ -579,37 +525,173 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Privacy-Safe Slot List */}
-              <div className="space-y-1.5">
-                <p className="flex items-center gap-1.5 font-semibold text-slate-900">
-                  <Clock className="h-3.5 w-3.5 text-blue-600" />
-                  <span>Slot Terpakai Hari Ini (Privasi Terjaga):</span>
-                </p>
-                {selectedAvailability.occupiedSlots.length === 0 ? (
-                  <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
-                    Belum ada peminjaman aktif/booking hari ini.
+              {/* Privacy-Safe Timeline & Slot List (Hanya di dalam Detail Ruangan) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 font-semibold text-slate-900">
+                    <Clock className="h-3.5 w-3.5 text-blue-600" />
+                    <span>Timeline Jadwal Hari Ini (08:00–17:00)</span>
                   </p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {selectedAvailability.occupiedSlots.map((slot, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 font-mono"
-                      >
-                        <span className="font-semibold text-slate-900">
-                          {slot.start} – {slot.end} WIB
-                        </span>
-                        <span className="text-[11px] font-sans font-medium text-slate-500">
-                          {slot.status === 'active'
-                            ? 'Sedang Dipakai'
-                            : slot.status === 'waiting_extend'
-                            ? 'Menunggu Extend'
-                            : 'Dibooking'}
-                        </span>
-                      </div>
-                    ))}
+                  <span className="text-[10px] font-medium text-slate-500">Privasi Terjaga</span>
+                </div>
+
+                {selectedAvailability.isHeldCarryover && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[11px] leading-relaxed text-rose-900">
+                    Kunci fisik RUDIS {selectedRoom.id} dari sesi tanggal{' '}
+                    <strong>{selectedAvailability.heldFromDate}</strong> belum dikembalikan ke
+                    Resepsionis Lt. 9. Ruangan sementara dikunci di sistem agar tidak terjadi
+                    bentrok hingga kunci kembali.
                   </div>
                 )}
+
+                {selectedRoom.status !== 'maintenance' && (
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2">
+                    <div
+                      className={`relative h-7 w-full overflow-hidden rounded-lg border ${
+                        selectedAvailability.isHeldCarryover
+                          ? 'border-rose-200 bg-rose-50/80'
+                          : 'border-emerald-200/90 bg-emerald-50'
+                      }`}
+                    >
+                      {/* Area waktu yang sudah terlewat hari ini */}
+                      {workingDay && nowMin > openMin && (
+                        <div
+                          className="absolute inset-y-0 left-0 bg-slate-200/70"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, ((nowMin - openMin) / totalOperationalMin) * 100)
+                            )}%`,
+                          }}
+                        />
+                      )}
+
+                      {/* Segmen slot terpakai/terbooking hari ini */}
+                      {selectedAvailability.occupiedSlots.map((slot, idx) => {
+                        const sStart = Math.max(openMin, timeToMinutes(slot.start));
+                        const sEnd = Math.min(closeMin, timeToMinutes(slot.end));
+                        if (sEnd <= sStart) return null;
+                        const leftPct = ((sStart - openMin) / totalOperationalMin) * 100;
+                        const widthPct = ((sEnd - sStart) / totalOperationalMin) * 100;
+                        const isTaken =
+                          slot.status === 'active' || slot.status === 'waiting_extend';
+                        return (
+                          <div
+                            key={`${slot.start}-${slot.end}-${idx}`}
+                            title={`${slot.start}–${slot.end} WIB (${
+                              isTaken ? 'Sedang Dipakai' : 'Dibooking'
+                            })`}
+                            className={`absolute inset-y-0.5 rounded-[5px] border shadow-2xs ${
+                              isTaken
+                                ? 'border-blue-700/30 bg-[#058EFF]'
+                                : 'border-amber-600/30 bg-amber-400'
+                            }`}
+                            style={{
+                              left: `${leftPct}%`,
+                              width: `max(6px, ${widthPct}%)`,
+                            }}
+                          />
+                        );
+                      })}
+
+                      {/* Penanda waktu saat ini */}
+                      {isLibraryOpenNow && (
+                        <div
+                          title={`Sekarang ${currentTime} WIB`}
+                          className="absolute inset-y-0 z-10 w-0.5 bg-rose-500"
+                          style={{
+                            left: `${Math.min(
+                              100,
+                              Math.max(0, ((nowMin - openMin) / totalOperationalMin) * 100)
+                            )}%`,
+                          }}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex justify-between font-mono text-[10px] text-slate-400">
+                      <span>08:00</span>
+                      <span>11:00</span>
+                      <span>14:00</span>
+                      <span>17:00</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-600 pt-0.5">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-xs bg-emerald-400/80 border border-emerald-500/40" />
+                        Tersedia
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-xs bg-[#058EFF]" />
+                        Dipakai
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-xs bg-amber-400" />
+                        Dibooking
+                      </span>
+                      {isLibraryOpenNow && (
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2.5 w-0.5 bg-rose-500" />
+                          Sekarang ({currentTime})
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {selectedAvailability.occupiedSlots.length === 0 ? (
+                  !selectedAvailability.isHeldCarryover && (
+                    <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
+                      Belum ada peminjaman aktif/booking hari ini.
+                    </p>
+                  )
+                ) : (
+                  <div className="space-y-1.5">
+                    {selectedAvailability.occupiedSlots.map((slot, idx) => {
+                      const isTaken = slot.status === 'active' || slot.status === 'waiting_extend';
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 font-mono"
+                        >
+                          <span className="font-semibold text-slate-900">
+                            {slot.start} – {slot.end} WIB
+                          </span>
+                          <span
+                            className={`text-[11px] font-sans font-semibold ${
+                              isTaken ? 'text-[#0270D6]' : 'text-amber-700'
+                            }`}
+                          >
+                            {slot.status === 'active'
+                              ? 'Sedang Dipakai'
+                              : slot.status === 'waiting_extend'
+                              ? 'Menunggu Extend'
+                              : 'Dibooking'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {selectedAvailability.freeWindowsToday.length > 0 &&
+                  selectedAvailability.occupiedSlots.length > 0 && (
+                    <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/60 px-3 py-2 space-y-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                        Jam Masih Kosong Hari Ini
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedAvailability.freeWindowsToday.map((win, idx) => (
+                          <span
+                            key={idx}
+                            className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/20"
+                          >
+                            {win.start}–{win.end}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">
@@ -622,44 +704,50 @@ export default function HomePage() {
                 </button>
                 {student ? (
                   <>
-                    {selectedAvailability.occupiedSlots.some((s) => s.status === 'active') && (
-                      <Link
-                        href={`/extend?room=${selectedRoom.id}`}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 font-semibold text-blue-700 hover:bg-blue-100 transition"
-                      >
-                        <span>Perpanjang Sesi</span>
-                      </Link>
-                    )}
-                    {selectedRoom.status !== 'maintenance' && (
-                      <Link
-                        href={`/booking?room=${selectedRoom.id}`}
-                        className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
-                      >
-                        <span>Booking Ruangan</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
+                    {myBooking &&
+                      myBooking.roomId === selectedRoom.id &&
+                      myBooking.date === todayDate &&
+                      myBooking.status === 'active' &&
+                      myBooking.extendCount === 0 && (
+                        <Link
+                          href={`/extend?room=${selectedRoom.id}`}
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 font-semibold text-blue-700 hover:bg-blue-100 transition"
+                        >
+                          <span>Perpanjang Sesi</span>
+                        </Link>
+                      )}
+                    {selectedRoom.status !== 'maintenance' &&
+                      !selectedAvailability.isHeldCarryover && (
+                        <Link
+                          href={`/booking?room=${selectedRoom.id}`}
+                          className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
+                        >
+                          <span>Booking Ruangan</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
                   </>
                 ) : (
                   <>
-                    {selectedRoom.status !== 'maintenance' && (
-                      <>
-                        <a
-                          href={`/api/walkin/enter?mode=booking&room=${selectedRoom.id}`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-800 hover:bg-slate-50 transition"
-                        >
-                          <QrCode className="h-3.5 w-3.5" />
-                          <span>Walk-in Sekarang</span>
-                        </a>
-                        <Link
-                          href="/login"
-                          className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
-                        >
-                          <span>Login &amp; Booking</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </>
-                    )}
+                    {selectedRoom.status !== 'maintenance' &&
+                      !selectedAvailability.isHeldCarryover && (
+                        <>
+                          <a
+                            href={`/api/walkin/enter?mode=booking&room=${selectedRoom.id}`}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-800 hover:bg-slate-50 transition"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                            <span>Walk-in Sekarang</span>
+                          </a>
+                          <Link
+                            href="/login"
+                            className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
+                          >
+                            <span>Login &amp; Booking</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </>
+                      )}
                   </>
                 )}
               </div>

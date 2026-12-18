@@ -20,7 +20,7 @@ export async function GET() {
     const token = generateDailyWalkinToken(clock.date);
     const tvKey = generateTvDisplayKey();
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       date: clock.date,
       weekday: clock.weekday,
@@ -30,6 +30,8 @@ export async function GET() {
       tvPath: `/m/${tvKey}`,
       publicPath: '/',
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch (err) {
     console.error('GET /api/staff/walkin-qr error:', err);
     return NextResponse.json(

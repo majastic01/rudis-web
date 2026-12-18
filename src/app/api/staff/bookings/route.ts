@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { getStaffFromCookie } from '@/lib/authSession';
 import { getJakartaClock } from '@/lib/time';
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const targetDate = (url.searchParams.get('date') || clock.date).trim();
 
     const supabase = getSupabaseAdmin();
-    void purgeExpiredRudisData(supabase, clock.date);
+    after(() => purgeExpiredRudisData(supabase, clock.date));
 
     const [rooms, { data: activeAndQueueRows, error: aqErr }, { data: historyRows, error: histErr }] =
       await Promise.all([
@@ -59,13 +59,15 @@ export async function GET(req: Request) {
       true
     );
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       clock,
       historyDate: targetDate,
       rooms,
       bookings,
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch (err) {
     console.error('GET /api/staff/bookings unexpected error:', err);
     return NextResponse.json(

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, Lock, ShieldCheck, UserCheck } from 'lucide-react';
@@ -9,7 +9,13 @@ import { MinimalAuthShell } from '@/components/MinimalAuthShell';
 
 export default function StaffLoginPage() {
   const router = useRouter();
-  const { loginStaff, staff } = useRudis();
+  const { loginStaff, staff, staffLoaded, refreshStaffSession } = useRudis();
+
+  useEffect(() => {
+    if (!staffLoaded) {
+      void refreshStaffSession();
+    }
+  }, [staffLoaded, refreshStaffSession]);
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

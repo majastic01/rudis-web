@@ -30,7 +30,7 @@ export async function GET() {
     const roleLabel =
       row.role === 'manager' ? 'Admin / Manajer RUDIS' : 'Petugas Perpus • Lt. 9';
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       staff: {
         id: row.id,
         name: row.full_name,
@@ -40,6 +40,8 @@ export async function GET() {
         initials: makeInitials(row.full_name),
       },
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch {
     return NextResponse.json({ staff: null });
   }

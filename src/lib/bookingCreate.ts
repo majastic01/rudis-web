@@ -282,13 +282,33 @@ export async function createRoomBooking(input: BookingCreateInput): Promise<Next
     );
   }
 
-  // 4. Cek bentrok jadwal di room_time_slots hari ini
-  const { data: existingSlots } = await supabase
-    .from('room_time_slots')
-    .select('start_time, end_time')
-    .eq('room_id', roomId)
-    .eq('slot_date', clock.date)
-    .eq('is_active', true);
+  // 4. Cek kunci tertahan dari hari sebelumnya & bentrok jadwal di room_time_slots hari ini
+  const [{ data: heldCarryover }, { data: existingSlots }] = await Promise.all([
+    supabase
+      .from('bookings')
+      .select('booking_code, booking_date')
+      .eq('room_id', roomId)
+      .lt('booking_date', clock.date)
+      .in('status', ['active', 'waiting_extend'])
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('room_time_slots')
+      .select('start_time, end_time')
+      .eq('room_id', roomId)
+      .eq('slot_date', clock.date)
+      .eq('is_active', true),
+  ]);
+
+  if (heldCarryover) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: `RUDIS ${roomId} sementara belum dapat dipinjam karena kunci sesi tanggal ${heldCarryover.booking_date} (${heldCarryover.booking_code}) belum dikembalikan ke Resepsionis Lt. 9.`,
+      },
+      { status: 409 }
+    );
+  }
 
   const hasConflict = (existingSlots || []).some((s) => {
     const sStart = timeToMinutes(s.start_time.slice(0, 5));

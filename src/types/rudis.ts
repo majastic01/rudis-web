@@ -88,6 +88,7 @@ export interface Booking {
   keyGivenAt?: string;
   returnedAt?: string;
   cancelReason?: string;
+  sheetSynced?: boolean;
 }
 
 export interface PublicRoomSlot {

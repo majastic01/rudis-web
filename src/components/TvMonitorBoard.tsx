@@ -4,16 +4,9 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { DoorOpen, LayoutGrid, QrCode, Radio } from 'lucide-react';
 import { useRudis } from '@/context/RudisContext';
+import { evaluateRoomAvailability, RoomAvailabilitySummary } from '@/lib/roomAvailability';
 import { CLOSE_TIME, isWorkingDay, timeToMinutes } from '@/lib/time';
 import { Room } from '@/types/rudis';
-
-interface TvAvailability {
-  isFull: boolean;
-  isClosed: boolean;
-  availableText: string;
-  isImmediate: boolean;
-  conditionBadge: string | null;
-}
 
 export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
   const { rooms, publicSlots, currentTime, currentDay, todayDate, isReady } = useRudis();
@@ -75,76 +68,12 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
   const closeMin = timeToMinutes(CLOSE_TIME);
   const isOpenNow = workingDay && nowMin >= openMin && nowMin < closeMin;
 
-  const getAvailability = (room: Room): TvAvailability => {
-    const activeSlots = publicSlots
-      .filter((s) => s.roomId === room.id)
-      .map((s) => ({ start: s.startTime, end: s.endTime }))
-      .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+  const getAvailability = (room: Room): RoomAvailabilitySummary =>
+    evaluateRoomAvailability(room, publicSlots, workingDay, currentTime, todayDate);
 
-    let conditionBadge: string | null = null;
-    if (room.status === 'maintenance') {
-      conditionBadge = 'Maintenance';
-    } else if (room.acStatus === 'issue' || room.acStatus === 'broken') {
-      conditionBadge = 'AC Perbaikan';
-    } else if (room.acStatus === 'none') {
-      conditionBadge = 'Non-AC';
-    }
-
-    if (room.status === 'maintenance') {
-      return {
-        isFull: true,
-        isClosed: false,
-        availableText: 'FULL',
-        isImmediate: false,
-        conditionBadge,
-      };
-    }
-
-    if (!workingDay || nowMin >= closeMin) {
-      return {
-        isFull: true,
-        isClosed: true,
-        availableText: 'TUTUP',
-        isImmediate: false,
-        conditionBadge,
-      };
-    }
-
-    let cursor = Math.max(nowMin, openMin);
-    for (const slot of activeSlots) {
-      const sStart = timeToMinutes(slot.start);
-      const sEnd = timeToMinutes(slot.end);
-      if (cursor >= sStart && cursor < sEnd) {
-        cursor = sEnd;
-      }
-    }
-
-    if (cursor >= closeMin) {
-      return {
-        isFull: true,
-        isClosed: false,
-        availableText: 'FULL',
-        isImmediate: false,
-        conditionBadge,
-      };
-    }
-
-    const isAvailableNow = cursor === nowMin && nowMin >= openMin;
-    const availableAt = `${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(
-      cursor % 60
-    ).padStart(2, '0')}`;
-
-    return {
-      isFull: false,
-      isClosed: false,
-      availableText: isAvailableNow ? 'Tersedia' : `${availableAt}*`,
-      isImmediate: isAvailableNow,
-      conditionBadge,
-    };
-  };
-
-  const getPillClass = (avail: TvAvailability) => {
+  const getPillClass = (avail: RoomAvailabilitySummary) => {
     if (avail.isClosed) return 'bg-slate-100 text-slate-600 ring-slate-300';
+    if (avail.isHeldCarryover) return 'bg-rose-50 text-rose-800 ring-rose-500/35';
     if (avail.isFull) return 'bg-rose-50 text-rose-700 ring-rose-500/30 font-mono';
     if (avail.isImmediate) return 'bg-emerald-50 text-emerald-700 ring-emerald-500/35';
     return 'bg-[#EDF7FF] text-[#0270D6] ring-[#058EFF]/30 font-mono';
@@ -319,6 +248,15 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
                                   >
                                     {avail.availableText}
                                   </span>
+                                  {avail.subLabel && (
+                                    <span
+                                      className={`text-[11px] font-semibold ${
+                                        avail.isHeldCarryover ? 'text-rose-700' : 'text-slate-500'
+                                      }`}
+                                    >
+                                      {avail.subLabel}
+                                    </span>
+                                  )}
                                 </div>
                               )}
                             </td>

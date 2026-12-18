@@ -51,11 +51,21 @@ interface ExtendTargetItem {
   maxExtendDurationMin: number;
 }
 
+interface ExpiredCarryoverItem {
+  bookingCode: string;
+  roomId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: string;
+}
+
 function ExtendContent() {
   const router = useRouter();
   const { publicSlots, rooms, currentDay, student, requestExtend, isReady } = useRudis();
 
   const [target, setTarget] = useState<ExtendTargetItem | null>(null);
+  const [expiredCarryover, setExpiredCarryover] = useState<ExpiredCarryoverItem | null>(null);
   const [requiresAuth, setRequiresAuth] = useState(false);
   const [loadingTarget, setLoadingTarget] = useState(true);
 
@@ -94,10 +104,12 @@ function ExtendContent() {
           ok?: boolean;
           requiresAuth?: boolean;
           target?: ExtendTargetItem | null;
+          expiredCarryover?: ExpiredCarryoverItem | null;
         };
         if (!cancelled && data.ok) {
           setRequiresAuth(Boolean(data.requiresAuth));
           setTarget(data.target ?? null);
+          setExpiredCarryover(data.expiredCarryover ?? null);
         }
       } catch {
         // Ignore transient network failures
@@ -317,36 +329,61 @@ function ExtendContent() {
             </Link>
           </div>
         ) : !target ? (
-          /* TIDAK PUNYA PEMINJAMAN AKTIF */
-          <div className="rudis-card p-10 text-center space-y-3">
-            <DoorOpen className="mx-auto h-10 w-10 text-slate-400" />
-            <div className="space-y-1 max-w-md mx-auto">
-              <h2 className="text-base font-bold text-[#0F172A]">
-                Tidak Ada Sesi Ruangan yang Sedang Anda Pinjam
-              </h2>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Akun <strong>NIM {student.nim}</strong> saat ini belum memiliki peminjaman RUDIS
-                berstatus aktif hari ini. Perpanjangan diajukan langsung dari akun peminjam sesi
-                awal.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
+          expiredCarryover ? (
+            <div className="rudis-card border-rose-200/90 p-8 sm:p-10 text-center space-y-4">
+              <AlertTriangle className="mx-auto h-10 w-10 text-rose-600" />
+              <div className="space-y-1 max-w-md mx-auto">
+                <h2 className="text-base font-bold text-[#0F172A]">
+                  Sesi Tanggal {expiredCarryover.date} Tidak Dapat Diperpanjang
+                </h2>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  Tiket <strong>#{expiredCarryover.bookingCode}</strong> (RUDIS{' '}
+                  {expiredCarryover.roomId}, {expiredCarryover.startTime}–{expiredCarryover.endTime}{' '}
+                  WIB) tercatat pada tanggal <strong>{expiredCarryover.date}</strong> dan sudah
+                  melewati hari operasional. Harap segera kembalikan kunci &amp; ambil kartu jaminan
+                  di Resepsionis Lt. 9.
+                </p>
+              </div>
               <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]"
+                href={`/ticket/${expiredCarryover.bookingCode}`}
+                className="rudis-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Monitor Ruangan</span>
-              </Link>
-              <Link
-                href="/booking"
-                className="rudis-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold"
-              >
-                <span>Buat Booking Baru</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <Ticket className="h-4 w-4" />
+                <span>Buka Tiket {expiredCarryover.bookingCode}</span>
               </Link>
             </div>
-          </div>
+          ) : (
+            /* TIDAK PUNYA PEMINJAMAN AKTIF */
+            <div className="rudis-card p-10 text-center space-y-3">
+              <DoorOpen className="mx-auto h-10 w-10 text-slate-400" />
+              <div className="space-y-1 max-w-md mx-auto">
+                <h2 className="text-base font-bold text-[#0F172A]">
+                  Tidak Ada Sesi Ruangan yang Sedang Anda Pinjam
+                </h2>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  Akun <strong>NIM {student.nim}</strong> saat ini belum memiliki peminjaman RUDIS
+                  berstatus aktif hari ini. Perpanjangan diajukan langsung dari akun peminjam sesi
+                  awal.
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Monitor Ruangan</span>
+                </Link>
+                <Link
+                  href="/booking"
+                  className="rudis-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold"
+                >
+                  <span>Buat Booking Baru</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          )
         ) : target.isWalkIn ? (
           /* KONSISTENSI NON-HYBRID: BOOKING WALK-IN HARUS EXTEND VIA WALK-IN QR */
           <div className="rudis-card p-8 sm:p-10 text-center space-y-4">

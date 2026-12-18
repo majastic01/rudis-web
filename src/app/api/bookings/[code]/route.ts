@@ -63,10 +63,12 @@ export async function GET(
       hydrated.pendingExtendPhone = undefined;
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       booking: hydrated,
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch (err) {
     console.error('GET /api/bookings/[code] unexpected error:', err);
     return NextResponse.json(

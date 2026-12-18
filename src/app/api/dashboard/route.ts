@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { getStudentFromCookie } from '@/lib/authSession';
 import { getJakartaClock } from '@/lib/time';
@@ -8,12 +8,20 @@ import {
   hydrateSingleBooking,
 } from '@/lib/rudisData';
 import { purgeExpiredRudisData } from '@/lib/retention';
+import { decryptPii } from '@/lib/piiCrypto';
+
+function makeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'MH';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 export async function GET() {
   try {
     const clock = getJakartaClock();
     const supabase = getSupabaseAdmin();
-    void purgeExpiredRudisData(supabase, clock.date);
+    after(() => purgeExpiredRudisData(supabase, clock.date));
 
     const [rooms, publicSlots, session] = await Promise.all([
       fetchRoomsFromDb(supabase),
@@ -22,13 +30,25 @@ export async function GET() {
     ]);
 
     let myBooking = null;
+    let student = null;
 
     if (session?.nim) {
       const { data: studentRow } = await supabase
         .from('students')
-        .select('id')
+        .select('id, nim, email, full_name, study_program, phone, contact_email')
         .eq('nim', session.nim)
         .maybeSingle();
+
+      const resolvedName = decryptPii(studentRow?.full_name) || session.name;
+      student = {
+        nim: studentRow?.nim || session.nim,
+        email: studentRow?.email || session.email,
+        contactEmail: decryptPii(studentRow?.contact_email) || undefined,
+        name: resolvedName,
+        studyProgram: studentRow?.study_program || session.studyProgram || undefined,
+        phone: decryptPii(studentRow?.phone) || undefined,
+        initials: makeInitials(resolvedName),
+      };
 
       if (studentRow) {
         // 1. Cek peminjaman aktif/menunggu milik mahasiswa ini (atau perpanjangan pending)
@@ -88,13 +108,16 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       clock,
       rooms,
       publicSlots,
       myBooking,
+      student,
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch (err) {
     console.error('GET /api/dashboard error:', err);
     return NextResponse.json(

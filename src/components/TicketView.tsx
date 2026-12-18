@@ -12,9 +12,10 @@ interface TicketViewProps {
 }
 
 export function TicketView({ booking }: TicketViewProps) {
-  const { currentTime } = useRudis();
+  const { currentTime, todayDate } = useRudis();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  const isFromPastDay = Boolean(todayDate && booking.date < todayDate);
   const isWaiting =
     booking.status === 'waiting_confirmation' || booking.status === 'waiting_extend';
 
@@ -37,7 +38,9 @@ export function TicketView({ booking }: TicketViewProps) {
     currentTime,
     booking.confirmationDeadlineAt,
     slaMinutes,
-    nowMs
+    nowMs,
+    booking.date,
+    todayDate
   );
 
   const statusMeta = {
@@ -73,6 +76,22 @@ export function TicketView({ booking }: TicketViewProps) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
+      {isFromPastDay &&
+        (booking.status === 'active' ||
+          booking.status === 'waiting_extend' ||
+          booking.status === 'waiting_confirmation') && (
+          <section className="rounded-xl border border-rose-300 bg-rose-50 p-4 sm:p-5 text-xs sm:text-sm text-rose-950 shadow-2xs">
+            <p className="font-bold text-rose-900">
+              Peringatan Sesi Tanggal Sebelumnya ({booking.date})
+            </p>
+            <p className="mt-1 leading-relaxed">
+              {booking.status === 'waiting_confirmation'
+                ? `Antrean booking RUDIS ${booking.roomId} pada tanggal ${booking.date} telah melewati hari operasional dan menunggu penutupan manual oleh petugas Lt. 9.`
+                : `Sesi RUDIS ${booking.roomId} (${booking.startTime}–${booking.endTime} WIB) tanggal ${booking.date} telah melewati batas hari operasional. Harap segera mengembalikan kunci dan mengambil kartu jaminan (${booking.guaranteeCard}) di Resepsionis Lt. 9.`}
+            </p>
+          </section>
+        )}
+
       {/* Countdown Warning Banner (Mobile Figma #40:5023 & Desktop #45:1489) */}
       {isWaiting && (
         <section
@@ -165,6 +184,7 @@ export function TicketView({ booking }: TicketViewProps) {
               <p className="mt-0.5 font-mono text-sm sm:text-base font-semibold text-blue-600">
                 {booking.startTime}–{booking.pendingExtendEndTime || booking.endTime} WIB
               </p>
+              <p className="font-mono text-[11px] text-slate-500">{booking.date}</p>
             </div>
             <div>
               <p className="text-[11px] font-medium text-slate-600">Perwakilan</p>
@@ -222,9 +242,10 @@ export function TicketView({ booking }: TicketViewProps) {
             </div>
           </div>
 
-          {/* Footer Actions: Sembunyikan tombol extend jika sesi selesai/batal/sudah extend/sedang menunggu extend */}
+          {/* Footer Actions: Sembunyikan tombol extend jika sesi selesai/batal/sudah extend/sedang menunggu extend/lintas hari */}
           <div className="flex flex-col sm:flex-row-reverse sm:items-center sm:justify-between gap-2.5 border-t border-slate-200/80 pt-3 sm:pt-4">
-            {(booking.status === 'active' || booking.status === 'waiting_confirmation') &&
+            {!isFromPastDay &&
+              (booking.status === 'active' || booking.status === 'waiting_confirmation') &&
               booking.extendCount === 0 &&
               (booking.isWalkIn ? (
                 <a

@@ -93,9 +93,12 @@ export async function fetchPublicRoomSlotsFromDb(
 ): Promise<PublicRoomSlot[]> {
   const { data: slots, error: slotErr } = await supabase
     .from('room_time_slots')
-    .select('id, room_id, booking_id, slot_date, start_time, end_time, slot_type')
-    .eq('slot_date', slotDate)
+    .select(
+      'id, room_id, booking_id, slot_date, start_time, end_time, slot_type, bookings!inner(status)'
+    )
     .eq('is_active', true)
+    .lte('slot_date', slotDate)
+    .order('slot_date', { ascending: true })
     .order('start_time', { ascending: true });
 
   if (slotErr) {
@@ -104,23 +107,37 @@ export async function fetchPublicRoomSlotsFromDb(
 
   if (!slots || slots.length === 0) return [];
 
-  const bookingIds = Array.from(new Set(slots.map((s) => s.booking_id)));
-  const { data: bookingStatuses } = await supabase
-    .from('bookings')
-    .select('id, status')
-    .in('id', bookingIds);
+  const result: PublicRoomSlot[] = [];
+  for (const s of slots) {
+    const joined = s.bookings as unknown as
+      | { status: PublicRoomSlot['bookingStatus'] }
+      | { status: PublicRoomSlot['bookingStatus'] }[]
+      | null;
+    const bookingStatus = Array.isArray(joined)
+      ? joined[0]?.status || 'waiting_confirmation'
+      : joined?.status || 'waiting_confirmation';
 
-  const statusMap = new Map((bookingStatuses || []).map((b) => [b.id, b.status]));
+    // Slot dari hari sebelumnya hanya ikut memblokir jadwal hari ini jika kunci fisik masih dipegang peminjam (active/waiting_extend)
+    if (
+      s.slot_date < slotDate &&
+      bookingStatus !== 'active' &&
+      bookingStatus !== 'waiting_extend'
+    ) {
+      continue;
+    }
 
-  return slots.map((s) => ({
-    id: s.id,
-    roomId: s.room_id,
-    slotDate: s.slot_date,
-    startTime: s.start_time.slice(0, 5),
-    endTime: s.end_time.slice(0, 5),
-    slotType: s.slot_type,
-    bookingStatus: statusMap.get(s.booking_id) || 'waiting_confirmation',
-  }));
+    result.push({
+      id: s.id,
+      roomId: s.room_id,
+      slotDate: s.slot_date,
+      startTime: s.start_time.slice(0, 5),
+      endTime: s.end_time.slice(0, 5),
+      slotType: s.slot_type,
+      bookingStatus,
+    });
+  }
+
+  return result;
 }
 
 export async function hydrateBookingsBatch(
@@ -254,6 +271,7 @@ export async function hydrateBookingsBatch(
         ? formatHmJakarta(returnedCustody.returned_at)
         : undefined,
       cancelReason: row.cancel_reason ?? undefined,
+      sheetSynced: Boolean(row.sheet_synced_at),
     });
   }
 

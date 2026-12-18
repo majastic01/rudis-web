@@ -106,6 +106,75 @@ export function formatDurationLabel(totalMinutes: number): string {
   return `${mins} menit`;
 }
 
+export function diffYmdDays(earlierYmd: string, laterYmd: string): number {
+  const parseUtc = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    if (!y || !m || !d) return NaN;
+    return Date.UTC(y, m - 1, d);
+  };
+  const a = parseUtc(earlierYmd);
+  const b = parseUtc(laterYmd);
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.round((b - a) / 86_400_000);
+}
+
+export function formatShortDateId(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return `${d} ${months[m - 1] || m}`;
+}
+
+export function formatOverstayLabel(overstayMinutes: number): string {
+  const safe = Math.max(0, Math.round(overstayMinutes));
+  const days = Math.floor(safe / 1440);
+  const hours = Math.floor((safe % 1440) / 60);
+  const mins = safe % 60;
+  if (days > 0) {
+    return hours > 0 ? `${days}h ${hours}j ${mins}m` : `${days}h ${mins}m`;
+  }
+  if (hours > 0) {
+    return mins > 0 ? `${hours}j ${mins}m` : `${hours}j`;
+  }
+  return `${mins}m`;
+}
+
+export interface BookingClockMetrics {
+  isFromPastDay: boolean;
+  isFromFutureDay: boolean;
+  elapsedMin: number;
+  remainingMin: number;
+  overstayMin: number;
+  isOverstay: boolean;
+}
+
+export function getBookingClockMetrics(
+  bookingDate: string,
+  startTime: string,
+  endTime: string,
+  todayDate: string,
+  currentTime: string
+): BookingClockMetrics {
+  const dayDiff = diffYmdDays(bookingDate, todayDate);
+  const startMin = timeToMinutes(startTime);
+  const endMin = timeToMinutes(endTime);
+  const nowRelativeMin = timeToMinutes(currentTime) + dayDiff * 1440;
+
+  const elapsedMin = Math.max(0, nowRelativeMin - startMin);
+  const signedRemaining = endMin - nowRelativeMin;
+  const remainingMin = Math.max(0, signedRemaining);
+  const overstayMin = Math.max(0, -signedRemaining);
+
+  return {
+    isFromPastDay: dayDiff > 0,
+    isFromFutureDay: dayDiff < 0,
+    elapsedMin,
+    remainingMin,
+    overstayMin,
+    isOverstay: overstayMin > 0,
+  };
+}
+
 /**
  * Hitung sisa waktu konfirmasi (atau keterlambatan) dari timestamp ISO / HH:MM.
  * Return: { remainingMinutes, remainingSeconds, isOverdue, countdownLabel, label }
@@ -114,7 +183,9 @@ export function getDeadlineStatus(
   currentTime: string,
   deadline: string | undefined,
   slaMinutes: 10 | 5 | 0.5,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  bookingDate?: string,
+  todayDate?: string
 ) {
   const slaSeconds = Math.round(slaMinutes * 60);
   const slaShort = slaMinutes === 0.5 ? '30d' : `${slaMinutes}m`;
@@ -169,15 +240,17 @@ export function getDeadlineStatus(
   }
 
   // Fallback format "HH:MM"
-  const diff = timeToMinutes(deadline) - timeToMinutes(currentTime);
+  const dayDiff =
+    bookingDate && todayDate ? diffYmdDays(bookingDate, todayDate) : 0;
+  const diff = timeToMinutes(deadline) - (timeToMinutes(currentTime) + dayDiff * 1440);
   if (diff < 0) {
     const late = Math.abs(diff);
     return {
       remainingMinutes: diff,
       remainingSeconds: diff * 60,
       isOverdue: true,
-      countdownLabel: `Lewat ${late}m`,
-      label: `Lewat ${late}m (Batas ${slaShort})`,
+      countdownLabel: `Lewat ${formatOverstayLabel(late)}`,
+      label: `Lewat ${formatOverstayLabel(late)} (Batas ${slaShort})`,
     };
   }
   const mm = String(diff).padStart(2, '0');

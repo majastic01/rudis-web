@@ -124,11 +124,25 @@ export async function PATCH(
       notes: `Kondisi RUDIS ${roomId} diperbarui menjadi status=${status}, AC=${acStatus}.`,
     });
 
+    let warning: string | undefined;
+    if (status === 'maintenance') {
+      const { count } = await supabase
+        .from('bookings')
+        .select('id', { count: 'exact', head: true })
+        .eq('room_id', roomId)
+        .in('status', ['waiting_confirmation', 'active', 'waiting_extend']);
+      if (count && count > 0) {
+        warning = `Catatan: Masih terdapat ${count} sesi aktif/antrean pada RUDIS ${roomId}. Harap selesaikan atau batalkan secara manual bila ruangan ditutup mendadak.`;
+      }
+    }
+
     await broadcastRudisUpdate('room_updated');
 
     return NextResponse.json({
       ok: true,
-      message: `Perubahan kondisi RUDIS ${roomId} berhasil disimpan.`,
+      message: warning
+        ? `Perubahan kondisi RUDIS ${roomId} berhasil disimpan. ${warning}`
+        : `Perubahan kondisi RUDIS ${roomId} berhasil disimpan.`,
     });
   } catch (err) {
     console.error('PATCH /api/staff/rooms/[id] unexpected error:', err);

@@ -34,8 +34,13 @@ import {
 } from 'lucide-react';
 import { useRudis, RoomUpdateInput } from '@/context/RudisContext';
 import { BrandDivider } from '@/components/StudentShell';
+import { evaluateRoomAvailability } from '@/lib/roomAvailability';
 import {
+  formatOverstayLabel,
+  formatShortDateId,
+  getBookingClockMetrics,
   getDeadlineStatus,
+  isWorkingDay,
   timeToMinutes,
 } from '@/lib/time';
 import { AcStatus, Room, RoomStatus } from '@/types/rudis';
@@ -62,7 +67,10 @@ export default function StaffDashboardPage() {
     staffBookings,
     todayDate,
     currentTime,
+    currentDay,
     staff,
+    staffLoaded,
+    refreshStaffSession,
     logoutStaff,
     refreshStaffBookings,
     confirmKeyHandover,
@@ -111,6 +119,12 @@ export default function StaffDashboardPage() {
   const [copiedQrUrl, setCopiedQrUrl] = useState(false);
   const [copiedTvUrl, setCopiedTvUrl] = useState(false);
   const [tickMs, setTickMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!staffLoaded) {
+      void refreshStaffSession();
+    }
+  }, [staffLoaded, refreshStaffSession]);
 
   useEffect(() => {
     if (!staff) return;
@@ -210,7 +224,7 @@ export default function StaffDashboardPage() {
     conditionNote: '',
   });
 
-  if (!isReady) {
+  if (!isReady || !staffLoaded) {
     return (
       <div className="min-h-screen bg-[#F4F7FB] px-4 py-16 text-center text-sm text-[#475569]">
         Memuat Portal Staf RUDIS...
@@ -274,12 +288,31 @@ export default function StaffDashboardPage() {
           matches(b.bookingCode) ||
           matches(b.representativeNim) ||
           matches(b.representativeName) ||
+          matches(b.extendedByNim || '') ||
+          matches(b.extendedByName || '') ||
+          matches(b.ktmHeldByNim) ||
+          matches(b.ktmHeldByName) ||
           matches(b.roomId))
     )
     .sort((a, b) => {
-      const aOver = timeToMinutes(currentTime) - timeToMinutes(a.endTime);
-      const bOver = timeToMinutes(currentTime) - timeToMinutes(b.endTime);
-      return bOver - aOver;
+      const aMetrics = getBookingClockMetrics(
+        a.date,
+        a.startTime,
+        a.endTime,
+        todayDate,
+        currentTime
+      );
+      const bMetrics = getBookingClockMetrics(
+        b.date,
+        b.startTime,
+        b.endTime,
+        todayDate,
+        currentTime
+      );
+      if (aMetrics.overstayMin !== bMetrics.overstayMin) {
+        return bMetrics.overstayMin - aMetrics.overstayMin;
+      }
+      return aMetrics.remainingMin - bMetrics.remainingMin;
     });
 
   const overdueCount = queueBookings.filter((b) => {
@@ -288,20 +321,21 @@ export default function StaffDashboardPage() {
       : b.status === 'waiting_extend'
       ? 5
       : 10;
-    return getDeadlineStatus(currentTime, b.confirmationDeadlineAt, sla, tickMs).isOverdue;
+    return getDeadlineStatus(
+      currentTime,
+      b.confirmationDeadlineAt,
+      sla,
+      tickMs,
+      b.date,
+      todayDate
+    ).isOverdue;
   }).length;
 
-  // Hitung ruangan tersedia sekarang (tidak maintenance & tidak terisi di publicSlots saat ini)
-  const nowMin = timeToMinutes(currentTime);
+  // Hitung ruangan tersedia sekarang menggunakan evaluator jadwal bersama (konsisten dgn tabel publik & kunci kemarin)
+  const workingDay = isWorkingDay(currentDay);
   const availableNowCount = rooms.filter((r) => {
-    if (r.status === 'maintenance') return false;
-    const busyNow = publicSlots.some((s) => {
-      if (s.roomId !== r.id) return false;
-      const start = timeToMinutes(s.startTime);
-      const end = timeToMinutes(s.endTime);
-      return nowMin >= start && nowMin < end;
-    });
-    return !busyNow;
+    const avail = evaluateRoomAvailability(r, publicSlots, workingDay, currentTime, todayDate);
+    return !avail.isFull && avail.isImmediate;
   }).length;
 
   const filteredRooms = rooms.filter(
@@ -713,12 +747,15 @@ export default function StaffDashboardPage() {
                   <div className="space-y-4">
                     {queueBookings.map((b) => {
                       const isExtend = b.status === 'waiting_extend';
+                      const isFromPastDay = b.date < todayDate;
                       const sla: 10 | 5 | 0.5 = b.isWalkIn ? 0.5 : isExtend ? 5 : 10;
                       const deadline = getDeadlineStatus(
                         currentTime,
                         b.confirmationDeadlineAt,
                         sla,
-                        tickMs
+                        tickMs,
+                        b.date,
+                        todayDate
                       );
                       const c = checks[b.id] || {
                         dataMahasiswa: false,
@@ -747,6 +784,11 @@ export default function StaffDashboardPage() {
                                   <span className="font-mono text-xs font-bold text-[#0270D6]">
                                     #{b.bookingCode}
                                   </span>
+                                  {isFromPastDay && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-900 ring-1 ring-inset ring-rose-600/20">
+                                      Antrean Kemarin • {formatShortDateId(b.date)}
+                                    </span>
+                                  )}
                                   {b.isWalkIn && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-inset ring-amber-600/20">
                                       {isExtend
@@ -901,11 +943,18 @@ export default function StaffDashboardPage() {
                 ) : (
                   <div className="space-y-3">
                     {activeBookings.map((b) => {
+                      const metrics = getBookingClockMetrics(
+                        b.date,
+                        b.startTime,
+                        b.endTime,
+                        todayDate,
+                        currentTime
+                      );
                       const endMin = timeToMinutes(b.endTime);
-                      const remMin = Math.max(0, endMin - nowMin);
-                      const overstayMin = Math.max(0, nowMin - endMin);
-                      const isOverstay = overstayMin > 0;
-                      const elapsedMin = Math.max(0, nowMin - timeToMinutes(b.startTime));
+                      const remMin = metrics.remainingMin;
+                      const overstayMin = metrics.overstayMin;
+                      const isOverstay = metrics.isOverstay;
+                      const elapsedMin = metrics.elapsedMin;
 
                       const activeRepName = b.extendedByName || b.representativeName;
                       const activeRepPhone = b.extendedByPhone || b.phone;
@@ -914,23 +963,29 @@ export default function StaffDashboardPage() {
                         .filter(
                           (other) =>
                             other.id !== b.id &&
+                            other.date === todayDate &&
                             other.roomId === b.roomId &&
                             other.status !== 'cancelled' &&
                             other.status !== 'completed' &&
-                            timeToMinutes(other.startTime) >= endMin
+                            timeToMinutes(other.startTime) >= (metrics.isFromPastDay ? 0 : endMin)
                         )
                         .sort((x, y) => timeToMinutes(x.startTime) - timeToMinutes(y.startTime))[0];
 
                       const initialDurationMin = endMin - timeToMinutes(b.startTime);
                       const canExtendElapsed =
-                        initialDurationMin <= 60 ? elapsedMin >= 50 : elapsedMin > 60;
+                        !metrics.isFromPastDay &&
+                        (initialDurationMin <= 60 ? elapsedMin >= 50 : elapsedMin > 60);
                       const isBlockedByNext = Boolean(
-                        nextBooked && timeToMinutes(nextBooked.startTime) - endMin < 5
+                        nextBooked &&
+                          (metrics.isFromPastDay || timeToMinutes(nextBooked.startTime) - endMin < 5)
                       );
 
+                      const overstayText = formatOverstayLabel(overstayMin);
+                      const dateInfoText = metrics.isFromPastDay ? ` tanggal ${b.date}` : '';
+
                       const waMessage = nextBooked
-                        ? `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayMin} menit). Mohon segera mengakhiri pemakaian dan mengembalikan kunci ke Resepsionis Lt. 9 karena ruangan akan digunakan kelompok berikutnya pukul ${nextBooked.startTime} WIB. Terima kasih.`
-                        : `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayMin} menit). Mohon segera mengembalikan kunci dan mengambil kartu jaminan (${b.guaranteeCard}) Anda di Resepsionis Lt. 9. Terima kasih.`;
+                        ? `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengakhiri pemakaian dan mengembalikan kunci ke Resepsionis Lt. 9 karena ruangan akan digunakan kelompok berikutnya pukul ${nextBooked.startTime} WIB. Terima kasih.`
+                        : `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengembalikan kunci dan mengambil kartu jaminan (${b.guaranteeCard}) Anda di Resepsionis Lt. 9. Terima kasih.`;
 
                       const waUrl = buildWhatsAppReminderUrl(activeRepPhone, waMessage);
 
@@ -956,13 +1011,18 @@ export default function StaffDashboardPage() {
                                 <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                                   {activeRepName}
                                 </h2>
+                                {metrics.isFromPastDay && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-900 ring-1 ring-inset ring-rose-600/25">
+                                    Dari Kemarin • {formatShortDateId(b.date)}
+                                  </span>
+                                )}
                                 <span className="font-mono text-xs text-[#475569]">
                                   #{b.bookingCode} • NIM {b.extendedByNim || b.representativeNim} •{' '}
                                   {b.memberCount} Anggota
                                 </span>
                               </div>
                               <p className="text-xs text-[#475569]">
-                                Jadwal:{' '}
+                                {metrics.isFromPastDay ? `Tanggal ${b.date} • ` : ''}Jadwal:{' '}
                                 <strong className="text-[#0F172A]">
                                   {b.startTime} – {b.endTime} WIB
                                 </strong>{' '}
@@ -975,7 +1035,11 @@ export default function StaffDashboardPage() {
                                 {isOverstay ? (
                                   <span className="font-semibold text-[#B91C1C]">
                                     WA: {activeRepPhone}
-                                    {nextBooked
+                                    {metrics.isFromPastDay
+                                      ? ` • Kunci sejak ${formatShortDateId(
+                                          b.date
+                                        )} belum kembali (ruangan terkunci)`
+                                      : nextBooked
                                       ? ` • Pemesan berikutnya pukul ${nextBooked.startTime} WIB sudah menunggu`
                                       : ' • Belum mengembalikan kunci ke Lt. 9'}
                                   </span>
@@ -1003,7 +1067,7 @@ export default function StaffDashboardPage() {
                               }`}
                             >
                               {isOverstay
-                                ? `Lewat ${overstayMin}m`
+                                ? `Lewat ${overstayText}`
                                 : `${Math.floor(remMin / 60)}j ${remMin % 60}m tersisa`}
                             </span>
                             {isOverstay && (

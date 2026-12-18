@@ -94,6 +94,8 @@ interface RudisContextValue {
   clearPendingOtp: () => void;
   logoutStudent: () => Promise<void>;
   staff: StaffSession | null;
+  staffLoaded: boolean;
+  refreshStaffSession: () => Promise<void>;
   loginStaff: (identifier: string, password: string) => Promise<ActionResult>;
   logoutStaff: () => Promise<void>;
   refreshDashboard: () => Promise<void>;
@@ -131,6 +133,7 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
   const [student, setStudent] = useState<StudentSession | null>(null);
   const [pendingOtp, setPendingOtp] = useState<PendingOtp | null>(null);
   const [staff, setStaff] = useState<StaffSession | null>(null);
+  const [staffLoaded, setStaffLoaded] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
   const staffRef = useRef<StaffSession | null>(null);
@@ -148,15 +151,31 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
         rooms?: Room[];
         publicSlots?: PublicRoomSlot[];
         myBooking?: Booking | null;
+        student?: StudentSession | null;
       };
       if (data.clock) setClock(data.clock);
       if (Array.isArray(data.rooms)) setRooms(data.rooms);
       if (Array.isArray(data.publicSlots)) setPublicSlots(data.publicSlots);
+      if ('student' in data) setStudent(data.student ?? null);
       const mine = data.myBooking ?? null;
       setMyBooking(mine);
       setBookings(mine ? [mine] : []);
     } catch {
       // Ignore transient dashboard refresh errors
+    }
+  }, []);
+
+  const refreshStaffSession = useCallback(async () => {
+    try {
+      const res = await fetch('/api/staff/auth/me', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as { staff?: StaffSession | null };
+        setStaff(data.staff ?? null);
+      }
+    } catch {
+      // Ignore transient staff session lookup errors
+    } finally {
+      setStaffLoaded(true);
     }
   }, []);
 
@@ -207,16 +226,7 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const [meRes, dashRes, staffMeRes] = await Promise.all([
-          fetch('/api/auth/me', { cache: 'no-store' }),
-          fetch('/api/dashboard', { cache: 'no-store' }),
-          fetch('/api/staff/auth/me', { cache: 'no-store' }),
-        ]);
-
-        if (!cancelled && meRes.ok) {
-          const meData = (await meRes.json()) as { student?: StudentSession | null };
-          setStudent(meData.student ?? null);
-        }
+        const dashRes = await fetch('/api/dashboard', { cache: 'no-store' });
 
         if (!cancelled && dashRes.ok) {
           const dashData = (await dashRes.json()) as {
@@ -224,22 +234,15 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
             rooms?: Room[];
             publicSlots?: PublicRoomSlot[];
             myBooking?: Booking | null;
+            student?: StudentSession | null;
           };
           if (dashData.clock) setClock(dashData.clock);
           if (Array.isArray(dashData.rooms)) setRooms(dashData.rooms);
           if (Array.isArray(dashData.publicSlots)) setPublicSlots(dashData.publicSlots);
+          if ('student' in dashData) setStudent(dashData.student ?? null);
           const mine = dashData.myBooking ?? null;
           setMyBooking(mine);
           setBookings(mine ? [mine] : []);
-        }
-
-        if (!cancelled && staffMeRes.ok) {
-          const staffData = (await staffMeRes.json()) as { staff?: StaffSession | null };
-          const activeStaff = staffData.staff ?? null;
-          setStaff(activeStaff);
-          if (activeStaff) {
-            await refreshStaffBookings();
-          }
         }
       } catch {
         // Ignore network errors on hydration
@@ -252,16 +255,25 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
 
     void init();
 
-    // Update jam lokal setiap 15 detik (0 request ke server)
+    let lastDate = getJakartaClock().date;
+    // Update jam lokal setiap 15 detik (0 request ke server; refresh saat ganti hari WIB)
     const clockInterval = setInterval(() => {
-      setClock(getJakartaClock());
+      const nextClock = getJakartaClock();
+      setClock(nextClock);
+      if (nextClock.date !== lastDate) {
+        lastDate = nextClock.date;
+        void refreshDashboard();
+        if (staffRef.current) {
+          void refreshStaffBookings();
+        }
+      }
     }, 15_000);
 
     return () => {
       cancelled = true;
       clearInterval(clockInterval);
     };
-  }, [refreshStaffBookings]);
+  }, [refreshDashboard, refreshStaffBookings]);
 
   // Supabase Realtime Broadcast + Smart Sleep:
   // Aktif hanya saat jam operasional (Senin–Jumat 07:55–17:05 WIB) dan tab browser sedang terlihat.
@@ -271,6 +283,7 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
     if (!browserClient) return;
 
     let activeChannel: ReturnType<typeof browserClient.channel> | null = null;
+    let hasConnectedOnce = false;
 
     const disconnect = () => {
       if (activeChannel) {
@@ -289,6 +302,15 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (activeChannel) return;
+
+      // Jika baru bangun dari mode tidur (mis. pukul 07:55), tarik data terbaru sekali
+      if (hasConnectedOnce) {
+        void refreshDashboard();
+        if (staffRef.current) {
+          void refreshStaffBookings();
+        }
+      }
+      hasConnectedOnce = true;
 
       activeChannel = browserClient
         .channel(RUDIS_REALTIME_CHANNEL)
@@ -468,6 +490,7 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
       }
 
       setStaff(data.staff);
+      setStaffLoaded(true);
       await refreshStaffBookings();
       return {
         ok: true,
@@ -685,6 +708,8 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
         clearPendingOtp,
         logoutStudent,
         staff,
+        staffLoaded,
+        refreshStaffSession,
         loginStaff,
         logoutStaff,
         refreshDashboard,

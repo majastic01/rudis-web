@@ -54,12 +54,34 @@ export async function GET() {
     }
 
     if (!ownBooking) {
-      return NextResponse.json({
+      const { data: carryoverBooking } = await supabase
+        .from('bookings')
+        .select('booking_code, room_id, booking_date, start_time, end_time, status')
+        .eq('student_id', studentRow.id)
+        .lt('booking_date', clock.date)
+        .in('status', ['active', 'waiting_confirmation', 'waiting_extend'])
+        .order('booking_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const emptyRes = NextResponse.json({
         ok: true,
         requiresAuth: false,
         clock,
         target: null,
+        expiredCarryover: carryoverBooking
+          ? {
+              bookingCode: carryoverBooking.booking_code,
+              roomId: carryoverBooking.room_id,
+              date: carryoverBooking.booking_date,
+              startTime: carryoverBooking.start_time.slice(0, 5),
+              endTime: carryoverBooking.end_time.slice(0, 5),
+              status: carryoverBooking.status,
+            }
+          : null,
       });
+      emptyRes.headers.set('Cache-Control', 'no-store');
+      return emptyRes;
     }
 
     const { data: extRows } = await supabase
@@ -84,10 +106,11 @@ export async function GET() {
 
     const evaluation = evaluateExtendWindow(startTime, endTime, nowMin, nextBlockingSlot);
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       requiresAuth: false,
       clock,
+      expiredCarryover: null,
       target: {
         bookingId: ownBooking.id,
         bookingCode: ownBooking.booking_code,
@@ -102,6 +125,8 @@ export async function GET() {
         ...evaluation,
       },
     });
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   } catch (err) {
     console.error('GET /api/extend/target unexpected error:', err);
     return NextResponse.json(
