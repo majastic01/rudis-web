@@ -6,7 +6,7 @@ export const STAFF_COOKIE_NAME = 'rudis_staff_session';
 
 const SHORT_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 jam (default perangkat umum)
 const REMEMBER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 hari (ingat perangkat pribadi)
-const STAFF_SESSION_TTL_SECONDS = 60 * 60 * 10; // 10 jam (1 shift kerja resepsionis)
+const STAFF_SESSION_TTL_SECONDS = 60 * 60 * 10; // 10 jam (1 shift kerja sirkulasi)
 
 export interface StudentTokenPayload {
   nim: string;

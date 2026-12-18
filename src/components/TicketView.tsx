@@ -87,7 +87,7 @@ export function TicketView({ booking }: TicketViewProps) {
             <p className="mt-1 leading-relaxed">
               {booking.status === 'waiting_confirmation'
                 ? `Antrean booking RUDIS ${booking.roomId} pada tanggal ${booking.date} telah melewati hari operasional dan menunggu penutupan manual oleh petugas Lt. 9.`
-                : `Sesi RUDIS ${booking.roomId} (${booking.startTime}–${booking.endTime} WIB) tanggal ${booking.date} telah melewati batas hari operasional. Harap segera mengembalikan kunci dan mengambil kartu jaminan (${booking.guaranteeCard}) di Resepsionis Lt. 9.`}
+                : `Sesi RUDIS ${booking.roomId} (${booking.startTime}–${booking.endTime} WIB) tanggal ${booking.date} telah melewati batas hari operasional. Harap segera mengembalikan kunci dan mengambil kartu jaminan (${booking.guaranteeCard}) di Sirkulasi Lt. 9.`}
             </p>
           </section>
         )}
@@ -124,14 +124,14 @@ export function TicketView({ booking }: TicketViewProps) {
                 <h1 className="hidden sm:block text-lg font-semibold">
                   {deadline.isOverdue
                     ? 'Melewati Batas Waktu Konfirmasi di Lt. 9!'
-                    : 'Segera Konfirmasi di Resepsionis Lantai 9'}
+                    : 'Segera Konfirmasi di Sirkulasi Lantai 9'}
                 </h1>
                 <p className="text-xs sm:text-sm leading-relaxed">
                   {deadline.isOverdue
-                    ? `Batas peringatan ${slaText} telah lewat (${deadline.label}). Segera konfirmasi ke petugas Lt. 9 sebelum staf menghanguskan booking secara manual.`
+                    ? `Batas peringatan ${slaText} telah lewat (${deadline.label}). Segera konfirmasi ke petugas Lt. 9 sebelum staff menghanguskan booking secara manual.`
                     : booking.isWalkIn
                     ? `Tunjukkan kode Walk-in di bawah beserta KTM fisik & cek SIUP kepada petugas Lt. 9 (batas peringatan 30 detik).`
-                    : `Tunjukkan kode booking di bawah kepada staf perpustakaan sebelum batas waktu konfirmasi berakhir (10m booking awal / 5m perpanjangan).`}
+                    : `Tunjukkan kode booking di bawah kepada staff perpustakaan sebelum batas waktu konfirmasi berakhir (10m booking awal / 5m perpanjangan).`}
                 </p>
               </div>
             </div>
@@ -205,7 +205,7 @@ export function TicketView({ booking }: TicketViewProps) {
           {/* Mandatory Checklist at Lt. 9 */}
           <div className="space-y-2.5 sm:space-y-4">
             <h2 className="text-base font-semibold text-slate-900">
-              Langkah Wajib di Resepsionis Lt. 9
+              Langkah Wajib di Sirkulasi Lt. 9
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
@@ -234,7 +234,7 @@ export function TicketView({ booking }: TicketViewProps) {
                   </h3>
                   <p className="text-xs leading-relaxed text-slate-600">
                     {booking.status === 'waiting_extend'
-                      ? `Tukar Kartu Jaminan lama (${booking.ktmHeldByName}) dengan kartu jaminan ${booking.pendingExtendName} di resepsionis.`
+                      ? `Tukar Kartu Jaminan lama (${booking.ktmHeldByName}) dengan kartu jaminan ${booking.pendingExtendName} di meja sirkulasi.`
                       : `Serahkan kartu jaminan (${booking.guaranteeCard || 'KTM'}) penanggung jawab kepada petugas untuk ditukar kunci fisik RUDIS ${booking.roomId}.`}
                   </p>
                 </div>

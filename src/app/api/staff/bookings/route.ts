@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     const staff = await getStaffFromCookie();
     if (!staff?.staffId) {
       return NextResponse.json(
-        { ok: false, message: 'Sesi staf tidak ditemukan. Silakan login terlebih dahulu.' },
+        { ok: false, message: 'Sesi staff tidak ditemukan. Silakan login terlebih dahulu.' },
         { status: 401 }
       );
     }
@@ -71,7 +71,7 @@ export async function GET(req: Request) {
   } catch (err) {
     console.error('GET /api/staff/bookings unexpected error:', err);
     return NextResponse.json(
-      { ok: false, message: 'Terjadi kesalahan server saat memuat portal staf.' },
+      { ok: false, message: 'Terjadi kesalahan server saat memuat portal staff.' },
       { status: 500 }
     );
   }

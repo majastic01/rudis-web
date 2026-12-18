@@ -304,7 +304,7 @@ export async function createRoomBooking(input: BookingCreateInput): Promise<Next
     return NextResponse.json(
       {
         ok: false,
-        message: `RUDIS ${roomId} sementara belum dapat dipinjam karena kunci sesi tanggal ${heldCarryover.booking_date} (${heldCarryover.booking_code}) belum dikembalikan ke Resepsionis Lt. 9.`,
+        message: `RUDIS ${roomId} sementara belum dapat dipinjam karena kunci sesi tanggal ${heldCarryover.booking_date} (${heldCarryover.booking_code}) belum dikembalikan ke Sirkulasi Lt. 9.`,
       },
       { status: 409 }
     );
@@ -432,7 +432,7 @@ export async function createRoomBooking(input: BookingCreateInput): Promise<Next
     ok: true,
     message: input.isWalkIn
       ? `Kode Walk-in ${insertedBooking.booking_code} terbit! Segera tunjukkan ke petugas Lt. 9 dalam 30 detik beserta KTM fisik & cek SIUP.`
-      : `Booking ${insertedBooking.booking_code} berhasil dibuat! Segera konfirmasi ke Resepsionis Lt. 9 dalam 10 menit.`,
+      : `Booking ${insertedBooking.booking_code} berhasil dibuat! Segera konfirmasi ke Sirkulasi Lt. 9 dalam 10 menit.`,
     booking: hydrated,
   });
 }

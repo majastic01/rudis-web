@@ -113,7 +113,7 @@ export async function sendExtendAuthOtpEmail({
       '',
       'PENTING:',
       '- Kode ini KHUSUS untuk persetujuan perpanjangan RUDIS (BUKAN kode login akun).',
-      '- Jika Anda setuju menjadi penanggung jawab baru dan bersedia menukar kartu jaminan (KTM) di Resepsionis Lt. 9 dalam 5 menit, bacakan kode ini kepada peminjam awal di ruangan.',
+      '- Jika Anda setuju menjadi penanggung jawab baru dan bersedia menukar kartu jaminan (KTM) di Sirkulasi Lt. 9 dalam 5 menit, bacakan kode ini kepada peminjam awal di ruangan.',
       '- Jika Anda tidak berada dalam kelompok diskusi tersebut, JANGAN berikan kode ini kepada siapa pun.',
       '',
       'Salam,',
@@ -144,7 +144,7 @@ export async function sendExtendAuthOtpEmail({
             • Kode ini berlaku <strong>5 menit</strong> dan <strong>tidak dapat dipakai untuk login akun Anda</strong>.
           </p>
           <p style="margin: 0 0 8px; font-size: 12px; color: #475569;">
-            • Jika Anda setuju, bacakan kode di atas kepada peminjam awal di ruangan lalu bersiap menukar kartu jaminan (KTM) di Resepsionis Lt. 9 dalam waktu <strong>5 menit</strong>.
+            • Jika Anda setuju, bacakan kode di atas kepada peminjam awal di ruangan lalu bersiap menukar kartu jaminan (KTM) di Sirkulasi Lt. 9 dalam waktu <strong>5 menit</strong>.
           </p>
           <p style="margin: 0; font-size: 12px; color: #b91c1c;">
             • Abaikan &amp; jangan bagikan kode ini bila Anda tidak sedang berdiskusi di RUDIS ${roomId}.

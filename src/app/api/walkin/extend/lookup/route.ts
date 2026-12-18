@@ -121,7 +121,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           ok: false,
-          message: `Sesi Walk-in ${bookingCode} tercatat pada tanggal ${bookingRow.booking_date} (bukan hari ini) dan tidak dapat diperpanjang. Harap segera kembalikan kunci & KTM di Resepsionis Lt. 9.`,
+          message: `Sesi Walk-in ${bookingCode} tercatat pada tanggal ${bookingRow.booking_date} (bukan hari ini) dan tidak dapat diperpanjang. Harap segera kembalikan kunci & KTM di Sirkulasi Lt. 9.`,
         },
         { status: 400 }
       );

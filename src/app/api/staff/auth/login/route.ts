@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     if (error) {
       console.error('Staff login lookup error:', error);
       return NextResponse.json(
-        { ok: false, message: 'Gagal memeriksa akun staf di database.' },
+        { ok: false, message: 'Gagal memeriksa akun staff di database.' },
         { status: 500 }
       );
     }
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
       }
       if (!staffRow.is_active) {
         return NextResponse.json(
-          { ok: false, message: 'Akun staf ini telah dinonaktifkan.' },
+          { ok: false, message: 'Akun staff ini telah dinonaktifkan.' },
           { status: 403 }
         );
       }
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     });
 
     const roleLabel =
-      staffRow.role === 'manager' ? 'Admin / Manajer RUDIS' : 'Petugas Perpus • Lt. 9';
+      staffRow.role === 'manager' ? 'Admin / Manajer RUDIS' : 'Staff Sirkulasi • Lt. 9';
 
     const response = NextResponse.json({
       ok: true,
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error('POST /api/staff/auth/login error:', err);
     return NextResponse.json(
-      { ok: false, message: 'Terjadi kesalahan server saat login staf.' },
+      { ok: false, message: 'Terjadi kesalahan server saat login staff.' },
       { status: 500 }
     );
   }

@@ -197,7 +197,7 @@ export function StudentShell({
         <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 border border-slate-200/70 p-3.5 space-y-1.5">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
             <Info className="h-3.5 w-3.5 text-blue-600" />
-            <span>Resepsionis Lt. 9</span>
+            <span>Sirkulasi Lt. 9</span>
           </p>
           <p className="text-[11px] leading-relaxed text-slate-600">
             Ambil kunci maks. <strong className="text-slate-800">10 menit</strong> setelah
@@ -212,7 +212,7 @@ export function StudentShell({
         >
           <span className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-blue-600" />
-            <span>Portal Staf Perpus</span>
+            <span>Portal Staff Perpus</span>
           </span>
           <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
         </Link>
@@ -322,19 +322,21 @@ export function StudentShell({
               </div>
 
               {student ? (
-                <div className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white pl-1.5 pr-2.5 py-1 shadow-2xs">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-[11px] font-bold text-white">
+                <div className="flex max-w-full items-center gap-2 rounded-full border border-slate-200/90 bg-white pl-1.5 pr-2.5 py-1 shadow-2xs">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-[11px] font-bold text-white">
                     {student.initials}
                   </div>
-                  <div className="hidden sm:block leading-tight">
-                    <p className="text-xs font-semibold text-slate-900">{student.name}</p>
+                  <div className="hidden sm:block min-w-0 leading-tight">
+                    <p className="text-xs font-semibold text-slate-900 truncate max-w-[140px]">
+                      {student.name}
+                    </p>
                     <p className="text-[10px] font-mono text-slate-500">NIM {student.nim}</p>
                   </div>
                   <button
                     type="button"
                     onClick={logoutStudent}
                     title="Keluar akun mahasiswa"
-                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 cursor-pointer transition"
+                    className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 cursor-pointer transition"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -371,7 +373,7 @@ export function StudentShell({
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-slate-200/70 bg-white/70 px-4 lg:px-8 py-4 text-center text-xs text-slate-500">
+        <footer className="border-t border-slate-200/70 bg-white/70 px-4 lg:px-8 py-4 text-center text-xs leading-relaxed text-slate-500">
           RUDIS — Layanan Ruang Diskusi Perpustakaan • Uji Coba Kolaborasi oleh{' '}
           <strong className="text-blue-700">Tim Majastic</strong> •{' '}
           <Link href="/rules" className="font-medium text-slate-600 hover:text-blue-700 underline">
@@ -388,7 +390,7 @@ export function StudentShell({
                 href="/staff/login"
                 className="font-medium text-slate-500 hover:text-blue-700 underline"
               >
-                Portal Staf
+                Portal Staff
               </Link>
             </>
           )}

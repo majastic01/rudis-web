@@ -28,7 +28,7 @@ export async function GET() {
     }
 
     const roleLabel =
-      row.role === 'manager' ? 'Admin / Manajer RUDIS' : 'Petugas Perpus • Lt. 9';
+      row.role === 'manager' ? 'Admin / Manajer RUDIS' : 'Staff Sirkulasi • Lt. 9';
 
     const res = NextResponse.json({
       staff: {

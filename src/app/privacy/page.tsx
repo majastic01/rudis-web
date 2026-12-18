@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
           </p>
         </div>
 
-        <section className="rudis-card p-6 space-y-5 text-xs sm:text-sm leading-relaxed text-[#334155]">
+        <section className="rudis-card p-5 sm:p-6 space-y-5 text-xs sm:text-sm leading-relaxed text-[#334155]">
           <div className="flex items-start gap-3">
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#0270D6] mt-0.5" />
             <div className="space-y-1">
@@ -102,7 +102,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <p>
                 Mahasiswa berhak mengajukan permintaan koreksi atau penghapusan data pribadi dengan
-                menghubungi petugas di <strong>Meja Resepsionis Perpustakaan Lantai 9</strong>.
+                menghubungi petugas di <strong>Meja Sirkulasi Perpustakaan Lantai 9</strong>.
               </p>
             </div>
           </div>

@@ -55,14 +55,14 @@ export default function StaffLoginPage() {
       <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
         <div className="h-1.5 w-full rudis-accent-bar" />
 
-        <div className="p-6 sm:p-8 space-y-6">
+        <div className="p-5 sm:p-8 space-y-6">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D9EEFF] px-3 py-1 text-[11px] font-semibold text-[#0058B8]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Akses Khusus Pegawai Perpustakaan
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-              Masuk ke Portal Staf
+              Masuk ke Portal Staff
             </h1>
             <p className="text-xs leading-5 text-[#475569]">
               Masuk menggunakan akun petugas perpustakaan untuk mengelola antrean kunci,
@@ -71,13 +71,13 @@ export default function StaffLoginPage() {
           </div>
 
           {staff && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]">
+              <span className="min-w-0">
                 Aktif sebagai <strong>{staff.name}</strong>
               </span>
               <Link
                 href="/staff"
-                className="rounded-lg bg-[#166534] px-3 py-1 font-semibold text-white"
+                className="shrink-0 rounded-lg bg-[#166534] px-3 py-1 font-semibold text-white"
               >
                 Dashboard →
               </Link>
@@ -141,7 +141,7 @@ export default function StaffLoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Memverifikasi Akun Staf...</span>
+                  <span>Memverifikasi Akun Staff...</span>
                 </>
               ) : (
                 <span>Masuk ke Dashboard Lt. 9</span>

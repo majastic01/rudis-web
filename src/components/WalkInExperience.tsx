@@ -153,7 +153,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
 
   if (tokenLoading) {
     return (
-      <StudentShell breadcrumb="Walk-in Resepsionis (Tanpa Login)" mobileTitle="Walk-in RUDIS">
+      <StudentShell breadcrumb="Walk-in Sirkulasi (Tanpa Login)" mobileTitle="Walk-in RUDIS">
         <div className="py-16 text-center text-sm text-[#475569]">
           Memverifikasi QR Code Walk-in hari ini...
         </div>
@@ -179,7 +179,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                 <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
                   Link QR Walk-in diperbarui otomatis setiap hari pukul <strong>00:00 WIB</strong>.
                   Gunakan link baru dengan men-scan langsung <strong>QR Code terbaru</strong> di
-                  meja resepsionis Perpustakaan Lantai 9. Terima kasih.
+                  meja sirkulasi Perpustakaan Lantai 9. Terima kasih.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -436,13 +436,13 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
   };
 
   return (
-    <StudentShell breadcrumb="Walk-in Resepsionis (Tanpa Login)" mobileTitle="Walk-in RUDIS">
+    <StudentShell breadcrumb="Walk-in Sirkulasi (Tanpa Login)" mobileTitle="Walk-in RUDIS">
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl sm:rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-bold text-[#004494] ring-1 ring-inset ring-blue-600/15">
               <QrCode className="h-3.5 w-3.5 shrink-0" />
-              <span>QR Harian Resepsionis Lt. 9 ({tokenState.date}) • Batas Peringatan 30 Detik</span>
+              <span>QR Harian Sirkulasi Lt. 9 ({tokenState.date}) • Batas Peringatan 30 Detik</span>
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
               {tab === 'booking'
@@ -451,7 +451,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
             </h1>
             <p className="text-xs sm:text-sm text-[#475569]">
               {tab === 'booking'
-                ? 'Khusus mahasiswa yang sudah berada di meja resepsionis Lt. 9. Kode verifikasi memiliki batas peringatan 30 detik — tunjukkan ke petugas bersama KTM & cek SIUP.'
+                ? 'Khusus mahasiswa yang sudah berada di meja sirkulasi Lt. 9. Kode verifikasi memiliki batas peringatan 30 detik — tunjukkan ke petugas bersama KTM & cek SIUP.'
                 : 'Khusus memperpanjang peminjaman yang sebelumnya diajukan lewat Walk-in (konsisten non-hybrid). Siapkan Kode Booking & NIM peminjam sesi awal.'}
             </p>
           </div>
@@ -725,7 +725,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         <>
                           <strong>RUDIS {effectiveRoomId}</strong> sementara diblokir karena kunci
                           sesi tanggal <strong className="font-mono">{heldCarryoverSlot.slotDate}</strong>{' '}
-                          belum dikembalikan ke Resepsionis Lt. 9. Silakan pilih ruangan lain.
+                          belum dikembalikan ke Sirkulasi Lt. 9. Silakan pilih ruangan lain.
                         </>
                       ) : (
                         <>
@@ -1364,7 +1364,7 @@ export function WalkInExperience({ initialToken }: { initialToken?: string }) {
   return (
     <Suspense
       fallback={
-        <StudentShell breadcrumb="Walk-in Resepsionis (Tanpa Login)" mobileTitle="Walk-in RUDIS">
+        <StudentShell breadcrumb="Walk-in Sirkulasi (Tanpa Login)" mobileTitle="Walk-in RUDIS">
           <div className="py-16 text-center text-sm text-[#475569]">Memuat formulir Walk-in...</div>
         </StudentShell>
       }

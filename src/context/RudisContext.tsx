@@ -485,7 +485,7 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok || !data.ok || !data.staff) {
         return {
           ok: false,
-          message: data.message || 'Login staf gagal.',
+          message: data.message || 'Login staff gagal.',
         };
       }
 
@@ -494,12 +494,12 @@ export function RudisProvider({ children }: { children: React.ReactNode }) {
       await refreshStaffBookings();
       return {
         ok: true,
-        message: data.message || 'Berhasil masuk Portal Staf.',
+        message: data.message || 'Berhasil masuk Portal Staff.',
       };
     } catch {
       return {
         ok: false,
-        message: 'Gagal terhubung ke server saat login staf.',
+        message: 'Gagal terhubung ke server saat login staff.',
       };
     }
   };

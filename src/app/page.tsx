@@ -164,7 +164,7 @@ export default function HomePage() {
                   Cek ketersediaan real-time{' '}
                   <strong className="text-slate-800">12 Ruang Diskusi</strong> Lantai 8 &amp; Lantai
                   7. Pilih <strong>Portal Login</strong> untuk booking/perpanjang akun kampus atau{' '}
-                  <strong>Walk-in</strong> saat sudah berada di meja resepsionis Lt. 9.
+                  <strong>Walk-in</strong> saat sudah berada di meja sirkulasi Lt. 9.
                 </p>
               </div>
             </div>
@@ -228,7 +228,7 @@ export default function HomePage() {
         )}
 
         {/* Papan Ruang Kosong (Refined Surface, Hairline Borders, Interactive Cells) */}
-        <section className="rudis-card p-5 sm:p-6 space-y-5">
+        <section className="rudis-card p-4 sm:p-6 space-y-5">
           {/* Card Header + Legends */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3.5">
@@ -539,7 +539,7 @@ export default function HomePage() {
                   <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[11px] leading-relaxed text-rose-900">
                     Kunci fisik RUDIS {selectedRoom.id} dari sesi tanggal{' '}
                     <strong>{selectedAvailability.heldFromDate}</strong> belum dikembalikan ke
-                    Resepsionis Lt. 9. Ruangan sementara dikunci di sistem agar tidak terjadi
+                    Sirkulasi Lt. 9. Ruangan sementara dikunci di sistem agar tidak terjadi
                     bentrok hingga kunci kembali.
                   </div>
                 )}

@@ -26,7 +26,7 @@ export default function RulesPage() {
           </h1>
           <p className="text-xs sm:text-sm text-[#475569]">
             Panduan lengkap penggunaan <strong>12 Ruang Diskusi (Lantai 7 &amp; 8)</strong>,
-            jalur Booking Login OTP, jalur Walk-in QR Resepsionis, dan prosedur di Lantai 9.
+            jalur Booking Login OTP, jalur Walk-in QR Sirkulasi, dan prosedur di Lantai 9.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export default function RulesPage() {
               </li>
               <li>
                 • Status NIM otomatis di-reset setelah sesi selesai (kunci kembali) atau
-                dibatalkan staf, sehingga dapat meminjam kembali di hari yang sama.
+                dibatalkan staff, sehingga dapat meminjam kembali di hari yang sama.
               </li>
             </ul>
           </article>
@@ -100,7 +100,7 @@ export default function RulesPage() {
             </div>
             <ul className="space-y-2 text-xs leading-relaxed text-[#475569]">
               <li>
-                • Batas peringatan konfirmasi booking reguler di Resepsionis Lt. 9 adalah{' '}
+                • Batas peringatan konfirmasi booking reguler di Sirkulasi Lt. 9 adalah{' '}
                 <strong className="text-[#92400E]">10 menit</strong> setelah kode booking terbit.
               </li>
               <li>
@@ -142,7 +142,7 @@ export default function RulesPage() {
               </li>
               <li>
                 • Keterlambatan melewati batas peringatan tidak otomatis batal, namun berisiko
-                dihanguskan secara manual oleh staf perpustakaan.
+                dihanguskan secara manual oleh staff perpustakaan.
               </li>
             </ul>
           </article>
@@ -159,7 +159,7 @@ export default function RulesPage() {
             </div>
             <ul className="space-y-2 text-xs leading-relaxed text-[#475569]">
               <li>
-                • Khusus mahasiswa yang sudah berada di meja Lt. 9 (misal mahasiswa baru atau
+                • Khusus mahasiswa yang sudah berada di meja sirkulasi Lt. 9 (misal mahasiswa baru atau
                 kendala Outlook) melalui QR harian yang berganti otomatis pukul{' '}
                 <strong className="text-[#0F172A]">00:00 WIB</strong>.
               </li>

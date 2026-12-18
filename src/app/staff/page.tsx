@@ -227,7 +227,7 @@ export default function StaffDashboardPage() {
   if (!isReady || !staffLoaded) {
     return (
       <div className="min-h-screen bg-[#F4F7FB] px-4 py-16 text-center text-sm text-[#475569]">
-        Memuat Portal Staf RUDIS...
+        Memuat Portal Staff RUDIS...
       </div>
     );
   }
@@ -240,7 +240,7 @@ export default function StaffDashboardPage() {
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-xl font-bold text-[#0F172A]">Akses Portal Staf Perpus</h1>
+            <h1 className="text-xl font-bold text-[#0F172A]">Akses Portal Staff Perpus</h1>
             <p className="text-xs text-[#475569]">
               Silakan login menggunakan akun petugas perpustakaan untuk mengelola antrean kunci
               dan ruangan RUDIS.
@@ -251,7 +251,7 @@ export default function StaffDashboardPage() {
               href="/staff/login"
               className="w-full rudis-btn-primary py-2.5 text-sm font-semibold"
             >
-              Ke Halaman Login Staf
+              Ke Halaman Login Staff
             </Link>
             <Link
               href="/"
@@ -529,7 +529,7 @@ export default function StaffDashboardPage() {
             </div>
             <div>
               <p className="text-base font-semibold leading-5 text-[#0F172A]">RUDIS</p>
-              <p className="text-[11px] font-medium text-[#475569]">Portal Staf • Lt. 9</p>
+              <p className="text-[11px] font-medium text-[#475569]">Portal Staff • Lt. 9</p>
             </div>
           </Link>
 
@@ -546,7 +546,7 @@ export default function StaffDashboardPage() {
 
         <BrandDivider />
 
-        {/* Menu Portal Karyawan */}
+        {/* Menu Portal Staff */}
         <nav className="space-y-1">
           {navItems.map((item) => {
             const active = tab === item.id;
@@ -613,7 +613,7 @@ export default function StaffDashboardPage() {
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
-          <span>Keluar Portal Staf</span>
+          <span>Keluar Portal Staff</span>
         </button>
       </div>
     </div>
@@ -651,7 +651,7 @@ export default function StaffDashboardPage() {
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-[#0F172A] cursor-pointer"
-                aria-label="Buka menu staf"
+                aria-label="Buka menu staff"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -705,17 +705,17 @@ export default function StaffDashboardPage() {
           >
             {actionFeedback && (
               <div
-                className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
+                className={`flex items-start sm:items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
                   actionFeedback.ok
                     ? 'border-[#166534]/25 bg-[#DCFCE7] text-[#166534]'
                     : 'border-[#DC2626]/30 bg-[#FEE2E2] text-[#991B1B]'
                 }`}
               >
-                <span>{actionFeedback.msg}</span>
+                <span className="min-w-0 flex-1 break-words">{actionFeedback.msg}</span>
                 <button
                   type="button"
                   onClick={() => setActionFeedback(null)}
-                  className="rounded p-0.5 hover:bg-black/5 cursor-pointer"
+                  className="shrink-0 rounded p-0.5 hover:bg-black/5 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -876,7 +876,7 @@ export default function StaffDashboardPage() {
                               {deadline.isOverdue
                                 ? `Melewati batas peringatan ${
                                     sla === 0.5 ? '30 detik' : `${sla} menit`
-                                  }. Staf berhak menghanguskan secara manual jika tidak hadir.`
+                                  }. Staff berhak menghanguskan secara manual jika tidak hadir.`
                                 : b.isWalkIn
                                 ? 'Walk-in QR (batas peringatan 30 detik). Cocokkan fisik KTM & SIUP sebelum menyetujui.'
                                 : isExtend
@@ -884,12 +884,12 @@ export default function StaffDashboardPage() {
                                 : 'Centang kedua verifikasi sebelum menyerahkan kunci.'}
                             </p>
 
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
                               <button
                                 type="button"
                                 disabled={busyBookingId === b.id}
                                 onClick={() => void handleCancel(b.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#B91C1C]/30 bg-[#FEE2E2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#fbd7d1] disabled:opacity-50 transition cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#B91C1C]/30 bg-[#FEE2E2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#fbd7d1] disabled:opacity-50 transition cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 <span>{isExtend ? 'Tolak / Hanguskan' : 'Hanguskan (No-Show)'}</span>
@@ -898,7 +898,7 @@ export default function StaffDashboardPage() {
                                 type="button"
                                 disabled={!readyToConfirm || busyBookingId === b.id}
                                 onClick={() => void handleHandover(b.id, isExtend)}
-                                className="inline-flex items-center gap-1.5 rudis-btn-primary px-4 py-2 text-xs font-semibold disabled:bg-[#CBD5E1] disabled:text-[#64748B] disabled:cursor-not-allowed transition cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 rudis-btn-primary px-4 py-2 text-xs font-semibold disabled:bg-[#CBD5E1] disabled:text-[#64748B] disabled:cursor-not-allowed transition cursor-pointer"
                               >
                                 {busyBookingId === b.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -984,8 +984,8 @@ export default function StaffDashboardPage() {
                       const dateInfoText = metrics.isFromPastDay ? ` tanggal ${b.date}` : '';
 
                       const waMessage = nextBooked
-                        ? `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengakhiri pemakaian dan mengembalikan kunci ke Resepsionis Lt. 9 karena ruangan akan digunakan kelompok berikutnya pukul ${nextBooked.startTime} WIB. Terima kasih.`
-                        : `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengembalikan kunci dan mengambil kartu jaminan (${b.guaranteeCard}) Anda di Resepsionis Lt. 9. Terima kasih.`;
+                        ? `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengakhiri pemakaian dan mengembalikan kunci ke Sirkulasi Lt. 9 karena ruangan akan digunakan kelompok berikutnya pukul ${nextBooked.startTime} WIB. Terima kasih.`
+                        : `Halo ${activeRepName}, waktu peminjaman RUDIS ${b.roomId}${dateInfoText} telah berakhir pukul ${b.endTime} WIB (lewat ${overstayText}). Mohon segera mengembalikan kunci dan mengambil kartu jaminan (${b.guaranteeCard}) Anda di Sirkulasi Lt. 9. Terima kasih.`;
 
                       const waUrl = buildWhatsAppReminderUrl(activeRepPhone, waMessage);
 
@@ -1133,7 +1133,7 @@ export default function StaffDashboardPage() {
                 )}
 
                 {/* CARD 1: DASHBOARD MONITOR TV PERPUSTAKAAN (LINK DISAMARKAN) */}
-                <div className="rudis-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 border-blue-200/80 bg-gradient-to-r from-[#EDF7FF]/70 via-white to-white">
+                <div className="rudis-card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 border-blue-200/80 bg-gradient-to-r from-[#EDF7FF]/70 via-white to-white">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-sm">
                       <Monitor className="h-6 w-6" />
@@ -1148,7 +1148,7 @@ export default function StaffDashboardPage() {
                       <p className="text-xs text-[#475569] leading-relaxed max-w-xl">
                         Layar penuh 16:9 bersih tanpa sidebar/menu untuk dipajang di monitor TV
                         perpustakaan. Jadwal terupdate real-time &amp; QR Walk-in otomatis berganti
-                        tiap pukul 00:00 WIB tanpa perlu login staf di TV.
+                        tiap pukul 00:00 WIB tanpa perlu login staff di TV.
                       </p>
                     </div>
                   </div>
@@ -1182,7 +1182,7 @@ export default function StaffDashboardPage() {
                 </div>
 
                 {/* CARD 2: QR WALK-IN HARIAN (00:00 WIB) */}
-                <div className="rudis-card p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div className="rudis-card p-4 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                   <div className="md:col-span-5 flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5">
                     {qrState.dataUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -1273,7 +1273,7 @@ export default function StaffDashboardPage() {
                 </div>
 
                 {/* CARD 3: QR CODE HALAMAN UMUM (STATIS UNTUK CETAK/POSTER) */}
-                <div className="rudis-card p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div className="rudis-card p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                   <div className="md:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4">
                     {qrState.publicQrDataUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -1298,7 +1298,7 @@ export default function StaffDashboardPage() {
                         2. QR Code Halaman Umum RUDIS (Beranda Publik)
                       </h2>
                       <p className="text-xs text-[#475569] leading-relaxed">
-                        Mengarah ke halaman umum (<code className="font-mono">{qrState.publicUrl || '/'}</code>)
+                        Mengarah ke halaman umum (<code className="font-mono break-all">{qrState.publicUrl || '/'}</code>)
                         yang menampilkan papan 12 ruangan bersih (tanpa sidebar), portal Login
                         Mahasiswa, dan tombol Walk-in otomatis menuju tautan hari ini. Aman dicetak
                         permanen di poster atau meja perpustakaan.
@@ -1463,7 +1463,7 @@ export default function StaffDashboardPage() {
 
                 <form onSubmit={handleSaveRoom} className="space-y-5">
                   {/* 1. Status Ketersediaan Ruangan */}
-                  <div className="rudis-card p-5 space-y-3">
+                  <div className="rudis-card p-4 sm:p-5 space-y-3">
                     <div>
                       <h2 className="text-sm font-bold text-[#0F172A]">
                         1. Status Ketersediaan Ruangan
@@ -1527,7 +1527,7 @@ export default function StaffDashboardPage() {
                   </div>
 
                   {/* 2. Inventaris Furniture & Fasilitas */}
-                  <div className="rudis-card p-5 space-y-4">
+                  <div className="rudis-card p-4 sm:p-5 space-y-4">
                     <h2 className="text-sm font-bold text-[#0F172A]">
                       2. Inventaris Furniture &amp; Fasilitas
                     </h2>
@@ -1855,7 +1855,7 @@ export default function StaffDashboardPage() {
         </main>
       </div>
 
-      {/* Mode Layar Penuh QR Harian Meja Resepsionis Lt. 9 */}
+      {/* Mode Layar Penuh QR Harian Meja Sirkulasi Lt. 9 */}
       {qrFullscreen && qrState.dataUrl && (
         <div className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-[#0F172A]/95 p-3 sm:p-6 text-white backdrop-blur-xs">
           <div className="mt-auto mb-3 flex w-full max-w-md justify-end shrink-0">

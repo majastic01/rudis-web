@@ -341,7 +341,7 @@ function ExtendContent() {
                   {expiredCarryover.roomId}, {expiredCarryover.startTime}–{expiredCarryover.endTime}{' '}
                   WIB) tercatat pada tanggal <strong>{expiredCarryover.date}</strong> dan sudah
                   melewati hari operasional. Harap segera kembalikan kunci &amp; ambil kartu jaminan
-                  di Resepsionis Lt. 9.
+                  di Sirkulasi Lt. 9.
                 </p>
               </div>
               <Link
@@ -396,7 +396,7 @@ function ExtendContent() {
                 Tiket <strong>{target.bookingCode}</strong> (RUDIS {target.roomId}) dibuat melalui
                 jalur <strong>Walk-in QR</strong>. Sesuai aturan konsistensi, perpanjangan wajib
                 diajukan melalui tab <strong>Perpanjangan Walk-in</strong> dengan scan QR Code hari
-                ini di meja resepsionis Lt. 9.
+                ini di meja sirkulasi Lt. 9.
               </p>
             </div>
             <Link
@@ -417,7 +417,7 @@ function ExtendContent() {
               </h2>
               <p className="text-xs text-[#475569] leading-relaxed">
                 Tiket <strong>{target.bookingCode}</strong> ({target.startTime}–{target.endTime} WIB)
-                masih menunggu konfirmasi pengambilan kunci &amp; titip KTM di Resepsionis Lt. 9.
+                masih menunggu konfirmasi pengambilan kunci &amp; titip KTM di Sirkulasi Lt. 9.
                 Perpanjangan hanya tersedia setelah sesi aktif berjalan lebih dari 1 jam.
               </p>
             </div>
@@ -439,7 +439,7 @@ function ExtendContent() {
               </h2>
               <p className="text-xs text-[#475569] leading-relaxed">
                 Pengajuan perpanjangan untuk tiket <strong>{target.bookingCode}</strong> sudah
-                tercatat. Harap perwakilan baru segera menuju Resepsionis Lt. 9 dalam 5 menit
+                tercatat. Harap perwakilan baru segera menuju Sirkulasi Lt. 9 dalam 5 menit
                 untuk verifikasi &amp; menukar kartu jaminan.
               </p>
             </div>
@@ -541,7 +541,7 @@ function ExtendContent() {
                           <span>1. Kembalikan Kunci Tepat Waktu</span>
                         </p>
                         <p className="text-xs leading-relaxed text-slate-600">
-                          Akhiri diskusi dan kembalikan kunci beserta ambil KTM di Resepsionis Lt. 9
+                          Akhiri diskusi dan kembalikan kunci beserta ambil KTM di Sirkulasi Lt. 9
                           sebelum pukul{' '}
                           <strong className="font-mono text-slate-900">{target.endTime} WIB</strong>.
                         </p>
@@ -1107,7 +1107,7 @@ function ExtendContent() {
                   <p className="leading-relaxed">
                     Setelah submit dengan OTP Kuasa, perwakilan baru (
                     <strong className="font-mono">{cleanRepNim || 'NIM baru'}</strong>) datang ke
-                    Resepsionis Lt. 9 dalam <strong>5 menit</strong> untuk verifikasi &amp; menukar
+                    Sirkulasi Lt. 9 dalam <strong>5 menit</strong> untuk verifikasi &amp; menukar
                     kartu jaminan ({guaranteeCard || 'KTM'}).
                   </p>
                 </div>

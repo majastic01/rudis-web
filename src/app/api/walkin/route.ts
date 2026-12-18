@@ -57,7 +57,7 @@ export async function POST(req: Request) {
         {
           ok: false,
           message:
-            'Link QR Walk-in sudah kedaluwarsa atau tidak valid. Silakan gunakan link baru dengan scan langsung QR Code hari ini di meja resepsionis Perpustakaan Lt. 9.',
+            'Link QR Walk-in sudah kedaluwarsa atau tidak valid. Silakan gunakan link baru dengan scan langsung QR Code hari ini di meja sirkulasi Perpustakaan Lt. 9.',
         },
         { status: 403 }
       );

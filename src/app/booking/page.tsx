@@ -222,7 +222,7 @@ function BookingContent() {
               </p>
               <p className="mt-0.5 text-[#334155]">
                 1 NIM hanya dapat meminjam 1 ruangan dalam satu waktu sampai sesi selesai atau
-                dibatalkan staf.
+                dibatalkan staff.
               </p>
             </div>
             <Link
@@ -255,12 +255,14 @@ function BookingContent() {
             </Link>
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-4 py-3 text-xs text-[#166534]">
-            <span className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4" />
-              Terverifikasi: <strong>{student.name}</strong> ({student.email})
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#166534]/20 bg-[#DCFCE7] px-4 py-3 text-xs text-[#166534]">
+            <span className="flex items-start sm:items-center gap-2 min-w-0">
+              <UserCheck className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0" />
+              <span className="min-w-0 break-all">
+                Terverifikasi: <strong>{student.name}</strong> ({student.email})
+              </span>
             </span>
-            <Link href="/login" className="font-semibold underline">
+            <Link href="/login" className="shrink-0 font-semibold underline">
               Ganti Akun
             </Link>
           </div>
@@ -485,7 +487,7 @@ function BookingContent() {
                     <>
                       <strong>RUDIS {effectiveRoomId}</strong> sementara diblokir karena kunci sesi
                       tanggal <strong className="font-mono">{heldCarryoverSlot.slotDate}</strong>{' '}
-                      belum dikembalikan ke Resepsionis Lt. 9. Silakan pilih ruangan lain.
+                      belum dikembalikan ke Sirkulasi Lt. 9. Silakan pilih ruangan lain.
                     </>
                   ) : (
                     <>

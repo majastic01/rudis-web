@@ -5,7 +5,7 @@ export const RUDIS_REALTIME_EVENT = 'schedule_changed';
 
 /**
  * Mengirim sinyal broadcast kosong (tanpa data pribadi apa pun) ke browser aktif
- * agar Dashboard & Portal Staf langsung me-refresh data secara real-time.
+ * agar Dashboard & Portal Staff langsung me-refresh data secara real-time.
  */
 export async function broadcastRudisUpdate(reason: string): Promise<void> {
   try {

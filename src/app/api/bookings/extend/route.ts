@@ -201,7 +201,7 @@ export async function POST(req: Request) {
         {
           ok: false,
           message:
-            'Peminjaman ini dibuat melalui jalur Walk-in QR. Perpanjangan wajib dilakukan konsisten melalui tab Perpanjangan Walk-in dengan scan QR hari ini di meja resepsionis Lt. 9.',
+            'Peminjaman ini dibuat melalui jalur Walk-in QR. Perpanjangan wajib dilakukan konsisten melalui tab Perpanjangan Walk-in dengan scan QR hari ini di meja sirkulasi Lt. 9.',
         },
         { status: 400 }
       );

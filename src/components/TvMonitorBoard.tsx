@@ -271,7 +271,7 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
 
             <p className="text-center text-xs lg:text-sm text-slate-500">
               Minimal 3 anggota • Durasi maks. 2 jam • Wajib isi <strong>SIUP</strong> &amp; titip
-              kartu jaminan (KTM/KTP/SIM) di Resepsionis Lt. 9
+              kartu jaminan (KTM/KTP/SIM) di Sirkulasi Lt. 9
             </p>
           </section>
 

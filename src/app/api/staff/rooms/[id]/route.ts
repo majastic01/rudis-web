@@ -27,7 +27,7 @@ export async function PATCH(
     const staff = await getStaffFromCookie();
     if (!staff?.staffId) {
       return NextResponse.json(
-        { ok: false, message: 'Akses ditolak. Silakan login staf terlebih dahulu.' },
+        { ok: false, message: 'Akses ditolak. Silakan login staff terlebih dahulu.' },
         { status: 401 }
       );
     }
