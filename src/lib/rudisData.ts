@@ -94,7 +94,7 @@ export async function fetchPublicRoomSlotsFromDb(
   const { data: slots, error: slotErr } = await supabase
     .from('room_time_slots')
     .select(
-      'id, room_id, booking_id, slot_date, start_time, end_time, slot_type, bookings!inner(status)'
+      'id, room_id, booking_id, slot_date, start_time, end_time, slot_type, bookings!inner(status, is_walk_in)'
     )
     .eq('is_active', true)
     .lte('slot_date', slotDate)
@@ -110,12 +110,12 @@ export async function fetchPublicRoomSlotsFromDb(
   const result: PublicRoomSlot[] = [];
   for (const s of slots) {
     const joined = s.bookings as unknown as
-      | { status: PublicRoomSlot['bookingStatus'] }
-      | { status: PublicRoomSlot['bookingStatus'] }[]
+      | { status: PublicRoomSlot['bookingStatus']; is_walk_in?: boolean }
+      | { status: PublicRoomSlot['bookingStatus']; is_walk_in?: boolean }[]
       | null;
-    const bookingStatus = Array.isArray(joined)
-      ? joined[0]?.status || 'waiting_confirmation'
-      : joined?.status || 'waiting_confirmation';
+    const bookingMeta = Array.isArray(joined) ? joined[0] : joined;
+    const bookingStatus = bookingMeta?.status || 'waiting_confirmation';
+    const isWalkIn = Boolean(bookingMeta?.is_walk_in);
 
     // Slot dari hari sebelumnya hanya ikut memblokir jadwal hari ini jika kunci fisik masih dipegang peminjam (active/waiting_extend)
     if (
@@ -134,6 +134,7 @@ export async function fetchPublicRoomSlotsFromDb(
       endTime: s.end_time.slice(0, 5),
       slotType: s.slot_type,
       bookingStatus,
+      isWalkIn,
     });
   }
 
@@ -227,6 +228,12 @@ export async function hydrateBookingsBatch(
       : undefined;
     const pendingExtPurpose = pendingExt ? decryptPii(pendingExt.purpose) : undefined;
 
+    const rowExtra = row as unknown as {
+      original_start_time?: string | null;
+      original_end_time?: string | null;
+      shift_count?: number | null;
+    };
+
     hydrated.push({
       id: row.id,
       bookingCode: row.booking_code,
@@ -272,6 +279,13 @@ export async function hydrateBookingsBatch(
         : undefined,
       cancelReason: row.cancel_reason ?? undefined,
       sheetSynced: Boolean(row.sheet_synced_at),
+      originalStartTime: rowExtra.original_start_time
+        ? rowExtra.original_start_time.slice(0, 5)
+        : undefined,
+      originalEndTime: rowExtra.original_end_time
+        ? rowExtra.original_end_time.slice(0, 5)
+        : undefined,
+      shiftCount: typeof rowExtra.shift_count === 'number' ? rowExtra.shift_count : 0,
     });
   }
 

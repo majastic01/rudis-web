@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
         <div className="space-y-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0270D6] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0055A5] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Kembali ke Jadwal RUDIS</span>
@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
 
         <section className="rudis-card p-5 sm:p-6 space-y-5 text-xs sm:text-sm leading-relaxed text-[#334155]">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[#0270D6] mt-0.5" />
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[#0055A5] mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                 1. Pengendali &amp; Tujuan Pemrosesan Data
@@ -43,7 +43,7 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <div className="flex items-start gap-3">
-            <Database className="h-5 w-5 shrink-0 text-[#0270D6] mt-0.5" />
+            <Database className="h-5 w-5 shrink-0 text-[#0055A5] mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                 2. Data yang Dikumpulkan &amp; Privasi Publik
@@ -68,7 +68,7 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <div className="flex items-start gap-3">
-            <Lock className="h-5 w-5 shrink-0 text-[#0270D6] mt-0.5" />
+            <Lock className="h-5 w-5 shrink-0 text-[#0055A5] mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                 3. Keamanan Teknis &amp; Enkripsi
@@ -88,7 +88,7 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <div className="flex items-start gap-3">
-            <Trash2 className="h-5 w-5 shrink-0 text-[#0270D6] mt-0.5" />
+            <Trash2 className="h-5 w-5 shrink-0 text-[#0055A5] mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                 4. Masa Retensi 7 Hari &amp; Hak Penghapusan Data

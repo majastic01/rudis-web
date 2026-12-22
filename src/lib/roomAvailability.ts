@@ -1,3 +1,4 @@
+import { getSlotLockTime, isSlotTentative } from '@/lib/bookingShift';
 import { CLOSE_TIME, minutesToTime, OPEN_TIME, timeToMinutes } from '@/lib/time';
 import { BookingStatus, PublicRoomSlot, Room } from '@/types/rudis';
 
@@ -5,6 +6,9 @@ export interface OccupiedTimelineSlot {
   start: string;
   end: string;
   status: BookingStatus;
+  isWalkIn: boolean;
+  isTentative: boolean;
+  lockTime: string;
 }
 
 export interface RoomAvailabilitySummary {
@@ -43,11 +47,25 @@ export function evaluateRoomAvailability(
 
   const todaySlots: OccupiedTimelineSlot[] = publicSlots
     .filter((s) => s.roomId === room.id && s.slotDate === todayDate)
-    .map((s) => ({
-      start: s.startTime,
-      end: s.endTime,
-      status: s.bookingStatus,
-    }))
+    .map((s) => {
+      const isWalkIn = Boolean(s.isWalkIn);
+      return {
+        start: s.startTime,
+        end: s.endTime,
+        status: s.bookingStatus,
+        isWalkIn,
+        isTentative: isSlotTentative(
+          {
+            startTime: s.startTime,
+            slotType: s.slotType,
+            bookingStatus: s.bookingStatus,
+            isWalkIn,
+          },
+          nowMin
+        ),
+        lockTime: getSlotLockTime(s.startTime),
+      };
+    })
     .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
   // Hitung celah waktu yang masih kosong & dapat dibooking hari ini (>= 5 menit)
@@ -181,7 +199,12 @@ export function evaluateRoomAvailability(
     isHeldCarryover: false,
     heldFromDate: null,
     availableText: isAvailableNow ? 'Tersedia' : `${availableAt}*`,
-    subLabel: isAvailableNow && nextUpcomingSlot ? `S.d. ${nextUpcomingSlot.start}` : null,
+    subLabel:
+      isAvailableNow && nextUpcomingSlot
+        ? nextUpcomingSlot.isTentative
+          ? `Tentatif ${nextUpcomingSlot.start}`
+          : `S.d. ${nextUpcomingSlot.start}`
+        : null,
     isImmediate: isAvailableNow,
     conditionBadge,
     occupiedSlots: todaySlots,

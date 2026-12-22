@@ -134,14 +134,14 @@ export default function OtpVerifyPage() {
 
   return (
     <MinimalAuthShell backHref="/login" backLabel="Ubah Email">
-      <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
-        <div className="h-1.5 w-full rudis-accent-bar" />
+      <div className="rudis-animate-scale-in w-full max-w-md rounded-xl border border-[#DCE3EC] bg-white shadow-sm overflow-hidden">
+        <div className="h-[3px] w-full rudis-accent-bar" />
 
         <div className="p-5 sm:p-8 space-y-5">
           {/* Step Indicator */}
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0270D6]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-semibold text-[#003264]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0055A5]" />
               Login OTP Outlook
             </span>
             <span className="text-[11px] font-medium text-[#475569]">
@@ -150,7 +150,7 @@ export default function OtpVerifyPage() {
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111827]">
               Verifikasi Kode OTP
             </h1>
             <p className="text-xs leading-5 text-[#475569]">
@@ -160,14 +160,14 @@ export default function OtpVerifyPage() {
           </div>
 
           {/* Target Email Box */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#058EFF]/25 bg-[#EDF7FF] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#B3CFE9] bg-[#EDF4FA] px-3.5 py-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <Mail className="h-4 w-4 shrink-0 text-[#0270D6]" />
+              <Mail className="h-4 w-4 shrink-0 text-[#0055A5]" />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold text-[#004494]">
+                <p className="text-[10px] font-semibold text-[#003264]">
                   Kode OTP terkirim ke
                 </p>
-                <p className="truncate font-mono text-xs font-medium text-[#0F172A]">
+                <p className="truncate font-mono text-xs font-medium text-[#111827]">
                   {pendingOtp.email}
                 </p>
               </div>
@@ -175,7 +175,7 @@ export default function OtpVerifyPage() {
             <Link
               href="/login"
               onClick={clearPendingOtp}
-              className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0270D6] hover:bg-[#F4F8FC]"
+              className="shrink-0 rounded-md border border-[#DCE3EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0055A5] hover:bg-[#EFF3F8]"
             >
               Ubah
             </Link>
@@ -215,20 +215,20 @@ export default function OtpVerifyPage() {
                     value={d}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                    className="h-11 sm:h-12 w-full min-w-0 rounded-xl border border-slate-200/80 bg-white text-center font-mono text-base sm:text-lg font-bold text-[#0F172A] focus:border-[#058EFF] focus:scale-105 focus:outline-none focus:ring-4 focus:ring-[#058EFF]/18 transition-all disabled:opacity-60"
+                    className="h-11 sm:h-12 w-full min-w-0 rounded-lg border border-[#C5D0DF] bg-white text-center font-mono text-base sm:text-lg font-bold text-[#111827] focus:border-[#0055A5] focus:outline-none focus:ring-3 focus:ring-[#0055A5]/15 transition-colors disabled:opacity-60"
                   />
                 ))}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                 <span className="text-[#475569]">
-                  Berlaku <strong className="font-mono text-[#0F172A]">{mm}:{ss}</strong>
+                  Berlaku <strong className="font-mono text-[#111827]">{mm}:{ss}</strong>
                 </span>
                 <button
                   type="button"
                   disabled={resending || resendCooldown > 0}
                   onClick={handleResend}
-                  className="inline-flex items-center gap-1 font-semibold text-[#0270D6] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0055A5] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                 >
                   <RefreshCw className={`h-3 w-3 ${resending ? 'animate-spin' : ''}`} />
                   <span>
@@ -242,12 +242,12 @@ export default function OtpVerifyPage() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200/70 px-3 py-2.5 text-[11px] text-[#334155] cursor-pointer">
+            <label className="flex items-center gap-2.5 rounded-lg bg-[#EFF3F8] border border-[#DCE3EC] px-3 py-2.5 text-[11px] text-[#334155] cursor-pointer">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberOverride(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-200/90 text-[#0270D6] accent-[#0270D6]"
+                className="h-4 w-4 rounded border-slate-300 text-[#0055A5] accent-[#0055A5]"
               />
               <span>
                 Ingat perangkat ini selama <strong className="text-[#0F172A]">7 hari</strong>{' '}

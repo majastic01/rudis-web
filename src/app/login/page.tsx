@@ -52,14 +52,14 @@ export default function LoginPage() {
 
   return (
     <MinimalAuthShell>
-      <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
-        <div className="h-1.5 w-full rudis-accent-bar" />
+      <div className="rudis-animate-scale-in w-full max-w-md rounded-xl border border-[#DCE3EC] bg-white shadow-sm overflow-hidden">
+        <div className="h-[3px] w-full rudis-accent-bar" />
 
         <div className="p-5 sm:p-8 space-y-6">
           {/* Step Indicator */}
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0270D6]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-semibold text-[#003264]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0055A5]" />
               Login OTP Outlook
             </span>
             <span className="text-[11px] font-medium text-[#475569]">
@@ -104,7 +104,7 @@ export default function LoginPage() {
               <label htmlFor="student-nim" className="block text-xs font-semibold text-[#0F172A]">
                 NIM Mahasiswa
               </label>
-              <div className="flex flex-col sm:flex-row rounded-xl border border-slate-200/80 bg-white overflow-hidden transition-all focus-within:border-[#058EFF] focus-within:ring-2 focus-within:ring-[#058EFF]/18">
+              <div className="flex flex-col sm:flex-row rounded-lg border border-[#C5D0DF] bg-white overflow-hidden transition-colors focus-within:border-[#0055A5] focus-within:ring-2 focus-within:ring-[#0055A5]/15">
                 <div className="relative flex-1 flex items-center">
                   <Hash className="absolute left-3.5 h-4 w-4 text-[#64748B] pointer-events-none" />
                   <input
@@ -118,10 +118,10 @@ export default function LoginPage() {
                     value={nim}
                     onChange={(e) => setNim(extractNimDigits(e.target.value))}
                     placeholder="Contoh: 105223046"
-                    className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm font-mono font-medium tracking-wide text-[#0F172A] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none disabled:opacity-60"
+                    className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm font-mono font-medium tracking-wide text-[#111827] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none disabled:opacity-60"
                   />
                 </div>
-                <div className="flex items-center bg-[#F4F7FB] border-t sm:border-t-0 sm:border-l border-slate-200/80 px-3 py-2 sm:py-2.5 text-[10px] sm:text-[11px] font-mono font-medium text-[#0270D6] select-none break-all sm:shrink-0">
+                <div className="flex items-center bg-[#EFF3F8] border-t sm:border-t-0 sm:border-l border-[#DCE3EC] px-3 py-2 sm:py-2.5 text-[10px] sm:text-[11px] font-mono font-medium text-[#004B93] select-none break-all sm:shrink-0">
                   @{STUDENT_DOMAIN}
                 </div>
               </div>
@@ -129,7 +129,7 @@ export default function LoginPage() {
                 {fullEmail ? (
                   <>
                     OTP akan dikirim ke:{' '}
-                    <span className="font-mono font-semibold text-[#004494]">{fullEmail}</span>
+                    <span className="font-mono font-semibold text-[#003264]">{fullEmail}</span>
                   </>
                 ) : (
                   'Cukup ketik angka NIM saja — domain Outlook kampus otomatis terpasang.'
@@ -137,15 +137,15 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-xl bg-[#EDF7FF]/70 border border-[#058EFF]/20 p-3 text-[11px] leading-relaxed text-[#0F172A] cursor-pointer">
+            <label className="flex items-start gap-2.5 rounded-lg bg-[#EDF4FA] border border-[#B3CFE9] p-3 text-[11px] leading-relaxed text-[#111827] cursor-pointer">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-200/90 text-[#0270D6] accent-[#0270D6]"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0055A5] accent-[#0055A5]"
               />
               <div>
-                <span className="font-semibold text-[#004494]">
+                <span className="font-semibold text-[#003264]">
                   Ingat perangkat ini selama 7 hari
                 </span>
                 <p className="text-[#475569]">
@@ -155,17 +155,17 @@ export default function LoginPage() {
               </div>
             </label>
 
-            <label className="flex items-start gap-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200/70 p-3 text-[11px] leading-relaxed text-[#475569] cursor-pointer">
+            <label className="flex items-start gap-2.5 rounded-lg bg-[#EFF3F8] border border-[#DCE3EC] p-3 text-[11px] leading-relaxed text-[#475569] cursor-pointer">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-200/90 text-[#0270D6] accent-[#0270D6]"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0055A5] accent-[#0055A5]"
               />
               <span>
                 Saya menyetujui penggunaan data identitas (NIM, nama, email, dan nomor telepon)
                 untuk keperluan administrasi peminjaman RUDIS sesuai{' '}
-                <Link href="/privacy" className="font-semibold text-[#0270D6] underline">
+                <Link href="/privacy" className="font-semibold text-[#0055A5] underline">
                   Kebijakan Privasi (UU PDP)
                 </Link>
                 .

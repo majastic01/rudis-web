@@ -24,7 +24,7 @@ export default function TicketLookupPage() {
     return (
       <StudentShell breadcrumb="Tiket Booking" mobileTitle="Tiket Booking">
         <div className="rudis-card mx-auto max-w-lg p-10 text-center space-y-4">
-          <Ticket className="mx-auto h-12 w-12 text-blue-500" />
+          <Ticket className="mx-auto h-12 w-12 text-[#0055A5]" />
           <div className="space-y-1">
             <h1 className="text-xl font-bold text-slate-900">Belum Ada Tiket Booking Aktif</h1>
             <p className="text-xs text-slate-500">

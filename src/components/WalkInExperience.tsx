@@ -25,6 +25,11 @@ import {
 import { useRudis } from '@/context/RudisContext';
 import { StudentShell } from '@/components/StudentShell';
 import { CircularTimePicker } from '@/components/CircularTimePicker';
+import {
+  getSlotLockTime,
+  isSlotTentative,
+  planWalkInShiftCascade,
+} from '@/lib/bookingShift';
 import { Booking, GUARANTEE_CARDS, STUDY_PROGRAMS } from '@/types/rudis';
 import {
   CLOSE_TIME,
@@ -248,13 +253,23 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
       (s.bookingStatus === 'active' || s.bookingStatus === 'waiting_extend')
   );
   const todayRoomSlots = selectedRoomSlots.filter((s) => s.slotDate === todayDate);
-  const conflictingSlot =
-    heldCarryoverSlot ||
-    todayRoomSlots.find((s) => {
-      const sStart = timeToMinutes(s.startTime);
-      const sEnd = timeToMinutes(s.endTime);
-      return startMin < sEnd && endMin > sStart;
-    });
+  const walkInShiftPlan = planWalkInShiftCascade(
+    todayRoomSlots.map((s) => ({
+      slotId: s.id,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      slotType: s.slotType,
+      bookingStatus: s.bookingStatus,
+      isWalkIn: Boolean(s.isWalkIn),
+    })),
+    startMin,
+    endMin,
+    nowMin
+  );
+  const hasBlockingConflict = Boolean(heldCarryoverSlot) || !walkInShiftPlan.ok;
+  const willAffectTentativeSlots =
+    !hasBlockingConflict &&
+    (walkInShiftPlan.shifts.length > 0 || walkInShiftPlan.cancellations.length > 0);
 
   const cleanNim = nim.replace(/\D/g, '');
 
@@ -298,9 +313,12 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
       setError('Silakan centang persetujuan penggunaan data privasi terlebih dahulu.');
       return;
     }
-    if (conflictingSlot) {
+    if (hasBlockingConflict) {
       setError(
-        `Slot ${startTime}–${endTime} di RUDIS ${effectiveRoomId} bentrok dengan jadwal ${conflictingSlot.startTime}–${conflictingSlot.endTime} WIB.`
+        heldCarryoverSlot
+          ? `RUDIS ${effectiveRoomId} terkunci karena kunci sesi ${heldCarryoverSlot.slotDate} belum kembali ke Sirkulasi Lt. 9.`
+          : walkInShiftPlan.conflictReason ||
+              `Slot ${startTime}–${endTime} di RUDIS ${effectiveRoomId} bentrok dengan jadwal terkunci.`
       );
       return;
     }
@@ -440,7 +458,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl sm:rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-bold text-[#004494] ring-1 ring-inset ring-blue-600/15">
+            <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl sm:rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-bold text-[#003264] ring-1 ring-inset ring-blue-600/15">
               <QrCode className="h-3.5 w-3.5 shrink-0" />
               <span>QR Harian Sirkulasi Lt. 9 ({tokenState.date}) • Batas Peringatan 30 Detik</span>
             </span>
@@ -456,14 +474,14 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
             </p>
           </div>
 
-          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+          <div className="inline-flex w-full sm:w-auto rounded-lg border border-[#DCE3EC] bg-[#EFF3F8] p-1 self-start md:self-auto">
             <button
               type="button"
               onClick={() => setTab('booking')}
-              className={`flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial text-center rounded-md px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 tab === 'booking'
-                  ? 'bg-gradient-to-r from-[#058EFF] to-[#026AD4] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-[#0055A5] text-white'
+                  : 'text-[#475569] hover:text-[#111827]'
               }`}
             >
               Booking Walk-in
@@ -471,10 +489,10 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
             <button
               type="button"
               onClick={() => setTab('extend')}
-              className={`flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial text-center rounded-md px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 tab === 'extend'
-                  ? 'bg-gradient-to-r from-[#058EFF] to-[#026AD4] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-[#0055A5] text-white'
+                  : 'text-[#475569] hover:text-[#111827]'
               }`}
             >
               Perpanjangan Walk-in
@@ -535,7 +553,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         value={nim}
                         onChange={(e) => setNim(e.target.value.replace(/\D/g, ''))}
                         placeholder="Contoh: 105223046"
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                       <p className="text-[11px] text-[#64748B]">
                         Wajib sesuai fisik kartu jaminan yang diserahkan ke petugas Lt. 9.
@@ -552,7 +570,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Masukkan nama lengkap"
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                     </div>
 
@@ -564,7 +582,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         required
                         value={studyProgram}
                         onChange={(e) => setStudyProgram(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       >
                         <option value="">Pilih Program Studi</option>
                         {STUDY_PROGRAMS.map((prodi) => (
@@ -585,7 +603,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="nama@email.com"
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                     </div>
 
@@ -599,7 +617,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="0812xxxxxxxx"
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                     </div>
 
@@ -613,7 +631,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         value={purpose}
                         onChange={(e) => setPurpose(e.target.value)}
                         placeholder="Contoh: Diskusi Tugas Besar"
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -635,7 +653,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         required
                         value={memberCount}
                         onChange={(e) => setMemberCount(Number(e.target.value))}
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       />
                     </div>
 
@@ -647,7 +665,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         required
                         value={guaranteeCard}
                         onChange={(e) => setGuaranteeCard(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                       >
                         <option value="">Pilih Kartu Jaminan</option>
                         {GUARANTEE_CARDS.map((card) => (
@@ -666,7 +684,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                     <select
                       value={effectiveRoomId}
                       onChange={(e) => setRoomId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                     >
                       {rooms.map((r) => {
                         const held = isRoomHeldCarryover(r.id);
@@ -717,7 +735,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                   </div>
                 </div>
 
-                {conflictingSlot && (
+                {hasBlockingConflict && (
                   <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
                     <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>
@@ -728,19 +746,40 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                           belum dikembalikan ke Sirkulasi Lt. 9. Silakan pilih ruangan lain.
                         </>
                       ) : (
-                        <>
-                          Jadwal{' '}
-                          <strong className="font-mono">
-                            {startTime}–{endTime} WIB
-                          </strong>{' '}
-                          di <strong>RUDIS {effectiveRoomId}</strong> bentrok dengan slot terisi pukul{' '}
-                          <strong className="font-mono">
-                            {conflictingSlot.startTime}–{conflictingSlot.endTime} WIB
-                          </strong>
-                          . Silakan sesuaikan jam selesai atau pilih ruangan kosong lain.
-                        </>
+                        walkInShiftPlan.conflictReason
                       )}
                     </span>
+                  </div>
+                )}
+
+                {willAffectTentativeSlots && (
+                  <div className="rounded-xl border border-amber-300/80 bg-amber-50/85 p-3.5 text-xs text-amber-950 space-y-2">
+                    <p className="flex items-center gap-1.5 font-bold text-amber-900">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                      <span>Walk-in Ini Otomatis Menggeser Booking Tentatif (Belum H-30 Menit)</span>
+                    </p>
+                    <ul className="space-y-1 font-mono text-[11px]">
+                      {walkInShiftPlan.shifts.map((sh) => (
+                        <li key={sh.slotId}>
+                          • RUDIS {effectiveRoomId}: {sh.oldStartTime}–{sh.oldEndTime} &rarr;{' '}
+                          <strong>
+                            {sh.newStartTime}–{sh.newEndTime} WIB
+                          </strong>
+                          {sh.wasTrimmed ? ' (dipotong batas akhir)' : ''}
+                        </li>
+                      ))}
+                      {walkInShiftPlan.cancellations.map((ca) => (
+                        <li key={ca.slotId} className="text-[#991B1B]">
+                          • RUDIS {effectiveRoomId}: {ca.oldStartTime}–{ca.oldEndTime} WIB &rarr;{' '}
+                          <strong>Dibatalkan otomatis</strong> (melewati batas akhir)
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="font-sans text-[11px] leading-relaxed text-amber-900/90">
+                      Karena booking di atas belum memasuki batas kunci 30 menit sebelum jam mulai,
+                      sistem akan menyesuaikan jadwalnya dan mengirim email pemberitahuan saat
+                      kode Walk-in diterbitkan.
+                    </p>
                   </div>
                 )}
 
@@ -755,7 +794,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                     <span>
                       Saya menyetujui penggunaan data identitas (NIM, nama, email aktif, dan nomor
                       WA) untuk administrasi peminjaman RUDIS sesuai{' '}
-                      <Link href="/privacy" className="font-semibold text-[#0270D6] underline">
+                      <Link href="/privacy" className="font-semibold text-[#0055A5] underline">
                         Kebijakan Privasi &amp; Retensi 7 Hari RUDIS (UU PDP)
                       </Link>
                       .
@@ -776,7 +815,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                       submitting ||
                       !workingDay ||
                       !isWithinHours ||
-                      Boolean(conflictingSlot) ||
+                      hasBlockingConflict ||
                       !consentAccepted
                     }
                     className="inline-flex items-center justify-center gap-2 rudis-btn-primary px-6 py-2.5 text-sm font-semibold disabled:bg-[#CBD5E1] disabled:text-[#64748B] disabled:cursor-not-allowed transition cursor-pointer"
@@ -813,7 +852,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#475569]">Estimasi Waktu</dt>
-                    <dd className="font-mono font-bold text-[#0270D6]">
+                    <dd className="font-mono font-bold text-[#0055A5]">
                       {startTime} – {endTime} WIB
                     </dd>
                   </div>
@@ -837,13 +876,13 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#475569]">Jam Mulai Resmi</dt>
-                    <dd className="font-semibold text-[#0270D6]">Saat Terima Kunci</dd>
+                    <dd className="font-semibold text-[#0055A5]">Saat Terima Kunci</dd>
                   </div>
                 </dl>
 
-                <div className="rounded-xl bg-[#EDF7FF] p-3.5 text-xs text-[#004494] space-y-1.5">
+                <div className="rounded-xl bg-[#EDF4FA] p-3.5 text-xs text-[#003264] space-y-1.5">
                   <p className="flex items-center gap-1.5 font-bold">
-                    <Info className="h-4 w-4 shrink-0 text-[#0270D6]" />
+                    <Info className="h-4 w-4 shrink-0 text-[#0055A5]" />
                     <span>Alur Verifikasi di Meja Lt. 9</span>
                   </p>
                   <p className="leading-relaxed">
@@ -859,7 +898,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
 
                 <div className="border-t border-slate-200/70 pt-3.5 space-y-2 text-xs">
                   <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                    <Clock className="h-3.5 w-3.5 text-[#0270D6]" />
+                    <Clock className="h-3.5 w-3.5 text-[#0055A5]" />
                     <span>Slot Terisi Hari Ini ({selectedRoom?.name || 'Ruangan'})</span>
                   </p>
                   {todayRoomSlots.length === 0 ? (
@@ -875,29 +914,52 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                   ) : (
                     <div className="space-y-1.5">
                       {todayRoomSlots.map((slot) => {
-                        const isClashing =
-                          startMin < timeToMinutes(slot.endTime) &&
-                          endMin > timeToMinutes(slot.startTime);
+                        const isBlockedSlot = walkInShiftPlan.conflictSlot?.slotId === slot.id;
+                        const plannedShift = walkInShiftPlan.shifts.find(
+                          (sh) => sh.slotId === slot.id
+                        );
+                        const plannedCancel = walkInShiftPlan.cancellations.find(
+                          (ca) => ca.slotId === slot.id
+                        );
+                        const tentative = isSlotTentative(
+                          {
+                            startTime: slot.startTime,
+                            slotType: slot.slotType,
+                            bookingStatus: slot.bookingStatus,
+                            isWalkIn: Boolean(slot.isWalkIn),
+                          },
+                          nowMin
+                        );
                         return (
                           <div
                             key={slot.id}
-                            className={`flex items-center justify-between rounded-lg px-3 py-1.5 font-mono text-[11px] ${
-                              isClashing
+                            className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 font-mono text-[11px] ${
+                              isBlockedSlot || plannedCancel
                                 ? 'border border-[#DC2626]/30 bg-[#FEE2E2] text-[#991B1B]'
+                                : plannedShift
+                                ? 'border border-amber-300 bg-amber-50 text-amber-950'
+                                : tentative
+                                ? 'border border-dashed border-amber-300/80 bg-amber-50/50 text-amber-900'
                                 : 'bg-[#F1F5F9] text-[#0F172A]'
                             }`}
                           >
                             <span className="font-semibold">
                               {slot.startTime}–{slot.endTime} WIB
                             </span>
-                            <span className="font-sans font-medium">
-                              {isClashing
-                                ? 'Bentrok'
+                            <span className="font-sans font-medium text-right">
+                              {isBlockedSlot
+                                ? 'Terkunci'
+                                : plannedCancel
+                                ? 'Akan Batal'
+                                : plannedShift
+                                ? `Geser ${plannedShift.newStartTime}`
                                 : slot.bookingStatus === 'active'
                                 ? 'Sedang Dipakai'
                                 : slot.bookingStatus === 'waiting_extend'
                                 ? 'Perpanjangan'
-                                : 'Dibooking'}
+                                : tentative
+                                ? `Tentatif (Kunci ${getSlotLockTime(slot.startTime)})`
+                                : 'Booking Terkunci'}
                             </span>
                           </div>
                         );
@@ -943,7 +1005,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                     value={lookupCode}
                     onChange={(e) => setLookupCode(e.target.value.toUpperCase())}
                     placeholder="Contoh: RDS-2612-7104"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-4 space-y-1.5">
@@ -957,7 +1019,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                     value={lookupNim}
                     onChange={(e) => setLookupNim(e.target.value.replace(/\D/g, ''))}
                     placeholder="Contoh: 105223046"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -993,7 +1055,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                   </div>
                 ) : extTarget.status === 'waiting_extend' || extTarget.hasPendingExtend ? (
                   <div className="rudis-card p-8 text-center space-y-3">
-                    <Hourglass className="mx-auto h-9 w-9 text-[#0270D6]" />
+                    <Hourglass className="mx-auto h-9 w-9 text-[#0055A5]" />
                     <h3 className="text-base font-bold text-[#0F172A]">
                       Perpanjangan Sedang Menunggu Verifikasi Petugas
                     </h3>
@@ -1047,7 +1109,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                       </div>
                     </div>
                     {extTarget.nextBlockingSlot && (
-                      <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-[#EDF7FF] p-3 text-xs text-[#004494]">
+                      <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-[#EDF4FA] p-3 text-xs text-[#003264]">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <span>
                           Info jadwal: RUDIS {extTarget.roomId} memiliki booking lain pukul{' '}
@@ -1076,16 +1138,16 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         </div>
                       )}
 
-                      <div className="rounded-xl border border-blue-200/80 bg-[#EDF7FF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="rounded-xl border border-blue-200/80 bg-[#EDF4FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#004494]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#003264]">
                             SESI WALK-IN TERVERIFIKASI • #{extTarget.bookingCode}
                           </p>
-                          <h3 className="text-sm sm:text-base font-bold text-[#004494]">
+                          <h3 className="text-sm sm:text-base font-bold text-[#003264]">
                             {extTargetRoom?.name || `RUDIS ${extTarget.roomId}`} — Lantai{' '}
                             {extTarget.roomId.split('.')[0]}
                           </h3>
-                          <p className="text-xs text-[#004494]/85">
+                          <p className="text-xs text-[#003264]/85">
                             Sesi awal:{' '}
                             <strong className="font-mono">
                               {extTarget.startTime}–{extTarget.endTime} WIB
@@ -1093,7 +1155,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                             • Berjalan <strong>{extTarget.elapsedMinutes} menit</strong>
                           </p>
                         </div>
-                        <span className="self-start sm:self-center rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#0270D6] ring-1 ring-blue-600/15">
+                        <span className="self-start sm:self-center rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#0055A5] ring-1 ring-blue-600/15">
                           Lanjut {extTarget.endTime}–{extNewEndTime}
                         </span>
                       </div>
@@ -1277,7 +1339,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                           />
                           <span>
                             Saya menyetujui penggunaan data identitas perwakilan baru sesuai{' '}
-                            <Link href="/privacy" className="font-semibold text-[#0270D6] underline">
+                            <Link href="/privacy" className="font-semibold text-[#0055A5] underline">
                               Kebijakan Privasi RUDIS (UU PDP)
                             </Link>
                             .
@@ -1320,7 +1382,7 @@ function WalkInContent({ initialToken }: { initialToken?: string }) {
                         </div>
                         <div className="flex justify-between gap-2">
                           <dt className="text-[#475569]">Waktu Tambahan</dt>
-                          <dd className="font-mono font-bold text-[#0270D6]">
+                          <dd className="font-mono font-bold text-[#0055A5]">
                             {extTarget.endTime} – {extNewEndTime} WIB
                           </dd>
                         </div>

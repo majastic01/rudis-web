@@ -34,12 +34,12 @@ import {
 } from 'lucide-react';
 import { useRudis, RoomUpdateInput } from '@/context/RudisContext';
 import { BrandDivider } from '@/components/StudentShell';
+import { getQueueDisplayState } from '@/lib/bookingShift';
 import { evaluateRoomAvailability } from '@/lib/roomAvailability';
 import {
   formatOverstayLabel,
   formatShortDateId,
   getBookingClockMetrics,
-  getDeadlineStatus,
   isWorkingDay,
   timeToMinutes,
 } from '@/lib/time';
@@ -175,7 +175,7 @@ export default function StaffDashboardPage() {
           QRCode.toDataURL(fullPublicUrl, {
             width: 480,
             margin: 2,
-            color: { dark: '#004494', light: '#FFFFFF' },
+            color: { dark: '#003264', light: '#FFFFFF' },
           }),
         ]);
 
@@ -226,7 +226,7 @@ export default function StaffDashboardPage() {
 
   if (!isReady || !staffLoaded) {
     return (
-      <div className="min-h-screen bg-[#F4F7FB] px-4 py-16 text-center text-sm text-[#475569]">
+      <div className="min-h-screen bg-[#EFF3F8] px-4 py-16 text-center text-sm text-[#475569]">
         Memuat Portal Staff RUDIS...
       </div>
     );
@@ -234,9 +234,9 @@ export default function StaffDashboardPage() {
 
   if (!staff) {
     return (
-      <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center px-4 py-12">
+      <div className="min-h-screen bg-[#EFF3F8] flex items-center justify-center px-4 py-12">
         <div className="max-w-md w-full rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-lg space-y-5">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#D9EEFF] text-[#0270D6]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#D9E7F4] text-[#0055A5]">
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div className="space-y-1.5">
@@ -255,7 +255,7 @@ export default function StaffDashboardPage() {
             </Link>
             <Link
               href="/"
-              className="w-full rounded-lg border border-slate-200/90 bg-[#F4F7FB] py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="w-full rounded-lg border border-slate-200/90 bg-[#EFF3F8] py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
             >
               Kembali ke Jadwal Publik
             </Link>
@@ -315,21 +315,9 @@ export default function StaffDashboardPage() {
       return aMetrics.remainingMin - bMetrics.remainingMin;
     });
 
-  const overdueCount = queueBookings.filter((b) => {
-    const sla: 10 | 5 | 0.5 = b.isWalkIn
-      ? 0.5
-      : b.status === 'waiting_extend'
-      ? 5
-      : 10;
-    return getDeadlineStatus(
-      currentTime,
-      b.confirmationDeadlineAt,
-      sla,
-      tickMs,
-      b.date,
-      todayDate
-    ).isOverdue;
-  }).length;
+  const overdueCount = queueBookings.filter(
+    (b) => getQueueDisplayState(b, todayDate, currentTime, tickMs).isOverdue
+  ).length;
 
   // Hitung ruangan tersedia sekarang menggunakan evaluator jadwal bersama (konsisten dgn tabel publik & kunci kemarin)
   const workingDay = isWorkingDay(currentDay);
@@ -524,11 +512,11 @@ export default function StaffDashboardPage() {
             }}
             className="flex items-center gap-3"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-[0_4px_12px_rgba(5,142,255,0.3)]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0055A5] text-white">
               <DoorOpen className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-base font-semibold leading-5 text-[#0F172A]">RUDIS</p>
+              <p className="text-base font-bold leading-5 text-[#111827]">RUDIS</p>
               <p className="text-[11px] font-medium text-[#475569]">Portal Staff • Lt. 9</p>
             </div>
           </Link>
@@ -559,14 +547,14 @@ export default function StaffDashboardPage() {
                   setEditingRoom(null);
                   setMobileMenuOpen(false);
                 }}
-                className={`relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                className={`relative flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-blue-50/90 text-blue-700 font-semibold ring-1 ring-inset ring-blue-600/15 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                    ? 'bg-[#EDF4FA] text-[#004B93] font-semibold'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 {active && (
-                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-blue-600" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0055A5]" />
                 )}
                 <span className="flex items-center gap-2.5">
                   {item.icon}
@@ -576,7 +564,7 @@ export default function StaffDashboardPage() {
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
                       active
-                        ? 'bg-[#0270D6] text-white'
+                        ? 'bg-[#0055A5] text-white'
                         : 'bg-[#F1F5F9] text-[#475569]'
                     }`}
                   >
@@ -591,14 +579,14 @@ export default function StaffDashboardPage() {
 
       {/* Staff Profile & Footer Links */}
       <div className="border-t border-slate-200/70 pt-4 space-y-2">
-        <div className="rounded-xl bg-[#F4F7FB] border border-slate-200/70 p-3">
+        <div className="rounded-xl bg-[#EFF3F8] border border-slate-200/70 p-3">
           <p className="text-xs font-bold text-[#0F172A]">{staff.name}</p>
           <p className="text-[11px] text-[#475569]">{staff.role}</p>
         </div>
 
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#475569] hover:bg-[#F4F7FB]"
+          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#475569] hover:bg-[#EFF3F8]"
         >
           <ExternalLink className="h-4 w-4" />
           <span>Lihat Jadwal Publik</span>
@@ -620,7 +608,7 @@ export default function StaffDashboardPage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F8FC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F7FA] text-[#0F172A]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200/70 bg-white sticky top-0 h-screen overflow-y-auto">
         {renderSidebar(false)}
@@ -663,7 +651,7 @@ export default function StaffDashboardPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari kode booking, NIM, nama, atau ruangan..."
-                  className="w-full rounded-lg border border-slate-200/90 bg-[#F4F8FC] pl-9 pr-3 py-2 text-xs text-[#0F172A] placeholder-[#64748B] focus:border-[#058EFF] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200/90 bg-[#F5F7FA] pl-9 pr-3 py-2 text-xs text-[#0F172A] placeholder-[#64748B] focus:border-[#0055A5] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
@@ -678,7 +666,7 @@ export default function StaffDashboardPage() {
                   {overdueCount} Lewat Batas
                 </span>
               )}
-              <span className="rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494]">
+              <span className="rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-semibold text-[#003264]">
                 {availableNowCount} Ruangan Tersedia
               </span>
               <button
@@ -734,7 +722,7 @@ export default function StaffDashboardPage() {
                       menyerahkan kunci.
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-bold text-[#0270D6]">
+                  <span className="font-mono text-xs font-bold text-[#0055A5]">
                     Waktu: {currentTime} WIB
                   </span>
                 </div>
@@ -748,15 +736,11 @@ export default function StaffDashboardPage() {
                     {queueBookings.map((b) => {
                       const isExtend = b.status === 'waiting_extend';
                       const isFromPastDay = b.date < todayDate;
-                      const sla: 10 | 5 | 0.5 = b.isWalkIn ? 0.5 : isExtend ? 5 : 10;
-                      const deadline = getDeadlineStatus(
-                        currentTime,
-                        b.confirmationDeadlineAt,
-                        sla,
-                        tickMs,
-                        b.date,
-                        todayDate
-                      );
+                      const queueDisplay = getQueueDisplayState(b, todayDate, currentTime, tickMs);
+                      const sla = queueDisplay.slaMinutes;
+                      const wasShifted =
+                        (b.shiftCount ?? 0) > 0 &&
+                        Boolean(b.originalStartTime && b.originalEndTime);
                       const c = checks[b.id] || {
                         dataMahasiswa: false,
                         ktmReceived: false,
@@ -767,21 +751,23 @@ export default function StaffDashboardPage() {
                         <article
                           key={b.id}
                           className={`rudis-card p-5 space-y-4 border-l-4 ${
-                            deadline.isOverdue
+                            queueDisplay.isOverdue
                               ? 'border-l-rose-500 ring-1 ring-rose-500/20'
                               : isExtend
                               ? 'border-l-blue-600'
-                              : 'border-l-amber-400'
+                              : queueDisplay.isTentative
+                              ? 'border-l-amber-300'
+                              : 'border-l-amber-500'
                           }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
-                              <div className="flex h-11 w-14 sm:w-16 shrink-0 items-center justify-center rounded-lg bg-[#EDF7FF] font-mono text-xs font-bold text-[#004494]">
+                              <div className="flex h-11 w-14 sm:w-16 shrink-0 items-center justify-center rounded-lg bg-[#EDF4FA] font-mono text-xs font-bold text-[#003264]">
                                 {b.roomId}
                               </div>
                               <div className="min-w-0 flex-1 space-y-1 break-words">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono text-xs font-bold text-[#0270D6]">
+                                  <span className="font-mono text-xs font-bold text-[#0055A5]">
                                     #{b.bookingCode}
                                   </span>
                                   {isFromPastDay && (
@@ -794,6 +780,11 @@ export default function StaffDashboardPage() {
                                       {isExtend
                                         ? 'Perpanjang Walk-in QR (30d • Cek KTM & SIUP)'
                                         : 'Walk-in QR (30d • Cek KTM & SIUP)'}
+                                    </span>
+                                  )}
+                                  {wasShifted && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-900 ring-1 ring-inset ring-sky-600/20">
+                                      Digeser ({b.originalStartTime}–{b.originalEndTime})
                                     </span>
                                   )}
                                   <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
@@ -829,24 +820,28 @@ export default function StaffDashboardPage() {
 
                             <span
                               className={`inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-[11px] font-bold ${
-                                deadline.isOverdue
+                                queueDisplay.isOverdue
                                   ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                  : queueDisplay.stage === 'tentative'
+                                  ? 'border border-dashed border-amber-400 bg-amber-50 text-amber-900'
+                                  : queueDisplay.stage === 'locked_prestart'
+                                  ? 'bg-[#EDF4FA] text-[#003264]'
                                   : 'bg-[#FEF3C7] text-[#92400E]'
                               }`}
                             >
-                              {deadline.isOverdue && <AlertTriangle className="h-3.5 w-3.5" />}
-                              <span>{deadline.label}</span>
+                              {queueDisplay.isOverdue && <AlertTriangle className="h-3.5 w-3.5" />}
+                              <span>{queueDisplay.badgeLabel}</span>
                             </span>
                           </div>
 
                           {/* 2 Checklist Boxes */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl bg-[#F4F7FB] p-3.5 border border-slate-200/70">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl bg-[#EFF3F8] p-3.5 border border-slate-200/70">
                             <label className="flex items-center gap-2.5 text-xs text-[#0F172A] cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={c.dataMahasiswa}
                                 onChange={() => toggleCheck(b.id, 'dataMahasiswa')}
-                                className="h-4 w-4 rounded border-slate-200/90 text-[#0270D6]"
+                                className="h-4 w-4 rounded border-slate-200/90 text-[#0055A5]"
                               />
                               <span>
                                 {isExtend
@@ -859,7 +854,7 @@ export default function StaffDashboardPage() {
                                 type="checkbox"
                                 checked={c.ktmReceived}
                                 onChange={() => toggleCheck(b.id, 'ktmReceived')}
-                                className="h-4 w-4 rounded border-slate-200/90 text-[#0270D6]"
+                                className="h-4 w-4 rounded border-slate-200/90 text-[#0055A5]"
                               />
                               <span>
                                 {isExtend
@@ -873,15 +868,19 @@ export default function StaffDashboardPage() {
 
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                             <p className="text-[11px] text-[#475569]">
-                              {deadline.isOverdue
+                              {queueDisplay.isOverdue
                                 ? `Melewati batas peringatan ${
                                     sla === 0.5 ? '30 detik' : `${sla} menit`
                                   }. Staff berhak menghanguskan secara manual jika tidak hadir.`
+                                : queueDisplay.stage === 'tentative'
+                                ? `Booking Tentatif (dapat tergeser Walk-in sebelum pukul ${queueDisplay.lockTime} WIB). Centang kedua verifikasi jika peminjam sudah hadir.`
+                                : queueDisplay.stage === 'locked_prestart'
+                                ? `Jadwal terkunci (H-30m). Batas konfirmasi 5 menit berakhir pukul ${queueDisplay.deadlineTimeHhMm} WIB.`
                                 : b.isWalkIn
                                 ? 'Walk-in QR (batas peringatan 30 detik). Cocokkan fisik KTM & SIUP sebelum menyetujui.'
                                 : isExtend
                                 ? 'Pastikan penukaran KTM selesai maksimal 5 menit.'
-                                : 'Centang kedua verifikasi sebelum menyerahkan kunci.'}
+                                : 'Konfirmasi pengambilan kunci (batas 5 menit). Centang kedua verifikasi sebelum menyerahkan kunci.'}
                             </p>
 
                             <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
@@ -1001,7 +1000,7 @@ export default function StaffDashboardPage() {
                               className={`flex h-11 w-16 sm:w-20 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] sm:text-xs font-bold ${
                                 isOverstay
                                   ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                  : 'bg-[#EDF7FF] text-[#004494]'
+                                  : 'bg-[#EDF4FA] text-[#003264]'
                               }`}
                             >
                               RUDIS {b.roomId}
@@ -1027,7 +1026,7 @@ export default function StaffDashboardPage() {
                                   {b.startTime} – {b.endTime} WIB
                                 </strong>{' '}
                                 • Jaminan ({b.guaranteeCard}):{' '}
-                                <strong className="text-[#0270D6]">
+                                <strong className="text-[#0055A5]">
                                   {b.ktmHeldByNim} ({b.ktmHeldByName})
                                 </strong>
                               </p>
@@ -1120,7 +1119,7 @@ export default function StaffDashboardPage() {
                       tersembunyi <strong>Dashboard Monitor TV</strong>, dan QR Halaman Umum.
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#EDF7FF] px-3 py-1 text-xs font-semibold text-[#004494] self-start">
+                  <span className="rounded-full bg-[#EDF4FA] px-3 py-1 text-xs font-semibold text-[#003264] self-start">
                     Berlaku: {qrState.weekday ? `${qrState.weekday}, ` : ''}
                     {qrState.date || todayDate}
                   </span>
@@ -1133,10 +1132,10 @@ export default function StaffDashboardPage() {
                 )}
 
                 {/* CARD 1: DASHBOARD MONITOR TV PERPUSTAKAAN (LINK DISAMARKAN) */}
-                <div className="rudis-card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 border-blue-200/80 bg-gradient-to-r from-[#EDF7FF]/70 via-white to-white">
+                <div className="rudis-card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-sm">
-                      <Monitor className="h-6 w-6" />
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0055A5] text-white">
+                      <Monitor className="h-5 w-5" />
                     </div>
                     <div className="space-y-1">
                       <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-800">
@@ -1196,7 +1195,7 @@ export default function StaffDashboardPage() {
                         {qrState.loading ? 'Menyiapkan QR Harian...' : 'QR tidak tersedia'}
                       </div>
                     )}
-                    <p className="mt-3 text-center text-[11px] font-semibold text-[#004494]">
+                    <p className="mt-3 text-center text-[11px] font-semibold text-[#003264]">
                       QR Walk-in Harian • Reset 00:00 WIB ({qrState.date || todayDate})
                     </p>
                   </div>
@@ -1262,7 +1261,7 @@ export default function StaffDashboardPage() {
                           href={qrState.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-4 py-2 text-xs font-semibold text-[#0270D6] hover:bg-[#EDF7FF]"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-4 py-2 text-xs font-semibold text-[#0055A5] hover:bg-[#EDF4FA]"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           <span>Buka Form Hari Ini</span>
@@ -1345,7 +1344,7 @@ export default function StaffDashboardPage() {
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-xs">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200/70 bg-[#F4F7FB] text-[#475569]">
+                    <thead className="border-b border-slate-200/70 bg-[#EFF3F8] text-[#475569]">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Ruangan</th>
                         <th className="px-4 py-3 font-semibold">Furniture &amp; Fasilitas</th>
@@ -1356,7 +1355,7 @@ export default function StaffDashboardPage() {
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
                       {filteredRooms.map((r) => (
-                        <tr key={r.id} className="hover:bg-[#F4F7FB]">
+                        <tr key={r.id} className="hover:bg-[#EFF3F8]">
                           <td className="px-4 py-3.5 font-bold text-[#0F172A]">
                             {r.id} (Lt. {r.floor})
                           </td>
@@ -1380,7 +1379,7 @@ export default function StaffDashboardPage() {
                             <button
                               type="button"
                               onClick={() => startEditingRoom(r)}
-                              className="rounded-lg border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-[#0270D6] hover:bg-[#EDF7FF] cursor-pointer"
+                              className="rounded-lg border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-[#0055A5] hover:bg-[#EDF4FA] cursor-pointer"
                             >
                               {r.status === 'maintenance' ? 'Edit / Aktifkan' : 'Edit'}
                             </button>
@@ -1418,7 +1417,7 @@ export default function StaffDashboardPage() {
                       <button
                         type="button"
                         onClick={() => startEditingRoom(r)}
-                        className="w-full rounded-lg border border-slate-200/90 py-2 text-xs font-semibold text-[#0270D6]"
+                        className="w-full rounded-lg border border-slate-200/90 py-2 text-xs font-semibold text-[#0055A5]"
                       >
                         Edit Kondisi &amp; Fasilitas
                       </button>
@@ -1477,7 +1476,7 @@ export default function StaffDashboardPage() {
                       <label
                         className={`flex items-start gap-2.5 rounded-xl border p-3.5 cursor-pointer ${
                           draft.status === 'active'
-                            ? 'border-[#058EFF] bg-[#EDF7FF]/70'
+                            ? 'border-[#0055A5] bg-[#EDF4FA]/70'
                             : 'border-slate-200/90 bg-white'
                         }`}
                       >
@@ -1488,7 +1487,7 @@ export default function StaffDashboardPage() {
                           onChange={() =>
                             setDraft((d) => ({ ...d, status: 'active' as RoomStatus }))
                           }
-                          className="mt-1 text-[#0270D6]"
+                          className="mt-1 text-[#0055A5]"
                         />
                         <div>
                           <p className="text-xs font-bold text-[#0F172A]">Aktif (Tersedia)</p>
@@ -1567,7 +1566,7 @@ export default function StaffDashboardPage() {
 
                     <div className="space-y-2">
                       <p className="text-xs font-semibold text-[#0F172A]">Fasilitas Tersedia</p>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200/70 p-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl bg-[#EFF3F8] border border-slate-200/70 p-3">
                         {ALL_FACILITIES.map((fac) => (
                           <label
                             key={fac}
@@ -1577,7 +1576,7 @@ export default function StaffDashboardPage() {
                               type="checkbox"
                               checked={draft.facilities.includes(fac)}
                               onChange={() => toggleDraftFacility(fac)}
-                              className="h-4 w-4 rounded border-slate-200/90 text-[#0270D6]"
+                              className="h-4 w-4 rounded border-slate-200/90 text-[#0055A5]"
                             />
                             <span>{fac}</span>
                           </label>
@@ -1635,7 +1634,7 @@ export default function StaffDashboardPage() {
                   {/* Filter Tanggal Kalender */}
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-medium text-[#0F172A] shadow-2xs">
-                      <Calendar className="h-4 w-4 text-[#0270D6]" />
+                      <Calendar className="h-4 w-4 text-[#0055A5]" />
                       <input
                         type="date"
                         value={historyDate}
@@ -1653,7 +1652,7 @@ export default function StaffDashboardPage() {
                           setHistoryDateOverride(null);
                           setHistoryPage(1);
                         }}
-                        className="rounded-xl border border-blue-200 bg-[#EDF7FF] px-3 py-2 text-xs font-semibold text-[#0270D6] hover:bg-[#D9EEFF] cursor-pointer transition"
+                        className="rounded-xl border border-blue-200 bg-[#EDF4FA] px-3 py-2 text-xs font-semibold text-[#0055A5] hover:bg-[#D9E7F4] cursor-pointer transition"
                       >
                         Hari Ini
                       </button>
@@ -1677,7 +1676,7 @@ export default function StaffDashboardPage() {
                     {/* Desktop History Table */}
                     <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-xs">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-slate-200/70 bg-[#F4F7FB] text-[#475569]">
+                        <thead className="border-b border-slate-200/70 bg-[#EFF3F8] text-[#475569]">
                           <tr>
                             <th className="px-4 py-3 font-semibold">Kode &amp; Ruang</th>
                             <th className="px-4 py-3 font-semibold">Penanggung Jawab</th>
@@ -1690,9 +1689,9 @@ export default function StaffDashboardPage() {
                         </thead>
                         <tbody className="divide-y divide-[#E2E8F0]">
                           {paginatedHistory.map((b) => (
-                            <tr key={b.id} className="hover:bg-[#F4F7FB] align-top">
+                            <tr key={b.id} className="hover:bg-[#EFF3F8] align-top">
                               <td className="px-4 py-3">
-                                <p className="font-mono font-bold text-[#0270D6]">
+                                <p className="font-mono font-bold text-[#0055A5]">
                                   #{b.bookingCode}
                                 </p>
                                 <p className="text-[11px] font-semibold text-[#0F172A]">
@@ -1736,7 +1735,7 @@ export default function StaffDashboardPage() {
                                       : b.status === 'cancelled'
                                       ? 'bg-[#FEE2E2] text-[#B91C1C]'
                                       : b.status === 'active'
-                                      ? 'bg-[#EDF7FF] text-[#004494]'
+                                      ? 'bg-[#EDF4FA] text-[#003264]'
                                       : 'bg-[#FEF3C7] text-[#92400E]'
                                   }`}
                                 >
@@ -1763,7 +1762,7 @@ export default function StaffDashboardPage() {
                           className="rounded-xl border border-slate-200/80 bg-white p-4 space-y-1.5 text-xs"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-mono font-bold text-[#0270D6]">
+                            <span className="font-mono font-bold text-[#0055A5]">
                               #{b.bookingCode} • RUDIS {b.roomId}
                             </span>
                             <span
@@ -1773,7 +1772,7 @@ export default function StaffDashboardPage() {
                                   : b.status === 'cancelled'
                                   ? 'bg-[#FEE2E2] text-[#B91C1C]'
                                   : b.status === 'active'
-                                  ? 'bg-[#EDF7FF] text-[#004494]'
+                                  ? 'bg-[#EDF4FA] text-[#003264]'
                                   : 'bg-[#FEF3C7] text-[#92400E]'
                               }`}
                             >
@@ -1826,7 +1825,7 @@ export default function StaffDashboardPage() {
                           type="button"
                           disabled={safeHistoryPage <= 1}
                           onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-[#F4F8FC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-[#F5F7FA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
                           <span>Sebelumnya</span>
@@ -1840,7 +1839,7 @@ export default function StaffDashboardPage() {
                           onClick={() =>
                             setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-[#F4F8FC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-[#F5F7FA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <span>Berikutnya</span>
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -1869,9 +1868,9 @@ export default function StaffDashboardPage() {
             </button>
           </div>
 
-          <div className="mb-auto max-w-md w-full rounded-3xl bg-white p-5 sm:p-8 text-center text-[#0F172A] shadow-2xl space-y-4 sm:space-y-5">
+          <div className="mb-auto max-w-md w-full rounded-2xl border border-[#DCE3EC] bg-white p-5 sm:p-8 text-center text-[#111827] shadow-xl space-y-4 sm:space-y-5">
             <div className="space-y-1">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#0270D6]">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#0055A5]">
                 RUDIS Perpustakaan Lt. 9
               </p>
               <h2 className="text-2xl font-bold">Scan QR Walk-in Hari Ini</h2>
@@ -1880,7 +1879,7 @@ export default function StaffDashboardPage() {
               </p>
             </div>
 
-            <div className="mx-auto inline-block max-w-full rounded-2xl border-2 border-[#058EFF]/30 bg-white p-2.5 sm:p-3 shadow-sm">
+            <div className="mx-auto inline-block max-w-full rounded-xl border border-[#B3CFE9] bg-white p-2.5 sm:p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={qrState.dataUrl}
@@ -1889,7 +1888,7 @@ export default function StaffDashboardPage() {
               />
             </div>
 
-            <div className="rounded-xl bg-[#EDF7FF] px-4 py-3 text-xs text-[#004494] space-y-1">
+            <div className="rounded-xl bg-[#EDF4FA] px-4 py-3 text-xs text-[#003264] space-y-1">
               <p className="font-bold">
                 Berlaku: {qrState.weekday ? `${qrState.weekday}, ` : ''}
                 {qrState.date || todayDate}

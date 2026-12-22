@@ -76,7 +76,7 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
     if (avail.isHeldCarryover) return 'bg-rose-50 text-rose-800 ring-rose-500/35';
     if (avail.isFull) return 'bg-rose-50 text-rose-700 ring-rose-500/30 font-mono';
     if (avail.isImmediate) return 'bg-emerald-50 text-emerald-700 ring-emerald-500/35';
-    return 'bg-[#EDF7FF] text-[#0270D6] ring-[#058EFF]/30 font-mono';
+    return 'bg-[#EDF4FA] text-[#004B93] ring-[#0055A5]/25 font-mono';
   };
 
   const floor8Rooms = rooms
@@ -87,15 +87,15 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
     .sort((a, b) => a.roomNumber - b.roomNumber);
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#F4F8FC] text-slate-900 select-none">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#F5F7FA] text-[#111827] select-none">
       {/* Top Accent Bar */}
-      <div className="h-1.5 w-full rudis-accent-bar shrink-0" />
+      <div className="h-[3px] w-full rudis-accent-bar shrink-0" />
 
       {/* TV Header */}
-      <header className="shrink-0 border-b border-slate-200/80 bg-white px-6 lg:px-10 py-4">
+      <header className="shrink-0 border-b border-[#DCE3EC] bg-white px-6 lg:px-10 py-4">
         <div className="mx-auto max-w-[1680px] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#058EFF] to-[#026AD4] text-white shadow-md">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0055A5] text-white">
               <DoorOpen className="h-6 w-6" />
             </div>
             <div>
@@ -120,11 +120,11 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
               <span>{isOpenNow ? 'LIVE • BUKA' : 'PERPUSTAKAAN TUTUP'}</span>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2 text-right">
+            <div className="rounded-xl border border-[#DCE3EC] bg-[#EFF3F8] px-4 py-2 text-right">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 {currentDay}, {todayDate}
               </p>
-              <p className="font-mono text-2xl lg:text-3xl font-bold leading-none text-[#004494]">
+              <p className="font-mono text-2xl lg:text-3xl font-bold leading-none text-[#003264]">
                 {currentTime} <span className="text-sm font-semibold text-slate-500">WIB</span>
               </p>
             </div>
@@ -158,8 +158,8 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                   Tersedia Sekarang
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3.5 py-1 text-[#0270D6] ring-1 ring-[#058EFF]/25">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#058EFF]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3.5 py-1 text-[#004B93] ring-1 ring-[#0055A5]/25">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#0055A5]" />
                   Tersedia di Jam*
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1 text-rose-700 ring-1 ring-rose-600/20">
@@ -276,9 +276,9 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
           </section>
 
           {/* RIGHT 3 COLS: DAILY ROTATING WALK-IN QR CODE */}
-          <aside className="lg:col-span-3 rudis-card p-6 flex flex-col items-center justify-between text-center bg-gradient-to-b from-white via-white to-[#EDF7FF]/70 border-blue-200/80">
+          <aside className="lg:col-span-3 rudis-card p-6 flex flex-col items-center justify-between text-center bg-white border-[#DCE3EC]">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3.5 py-1 text-xs font-bold text-[#004494] ring-1 ring-blue-600/15">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3.5 py-1 text-xs font-bold text-[#003F7D] ring-1 ring-[#0055A5]/20">
                 <QrCode className="h-4 w-4" />
                 Walk-in Meja Lt. 9
               </span>
@@ -290,7 +290,7 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
               </p>
             </div>
 
-            <div className="my-4 rounded-3xl border-2 border-[#058EFF]/25 bg-white p-4 shadow-md">
+            <div className="my-4 rounded-2xl border border-[#B3CFE9] bg-white p-4">
               {qrState.dataUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -306,7 +306,7 @@ export function TvMonitorBoard({ tvKey }: { tvKey: string }) {
             </div>
 
             <div className="w-full space-y-2">
-              <div className="rounded-xl bg-[#004494] px-4 py-2.5 text-white">
+              <div className="rounded-lg bg-[#003F7D] px-4 py-2.5 text-white">
                 <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
                   Berlaku Hari Ini
                 </p>

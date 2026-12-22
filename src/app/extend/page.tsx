@@ -284,14 +284,14 @@ function ExtendContent() {
             </p>
           </div>
 
-          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
+          <div className="inline-flex w-full sm:w-auto rounded-lg border border-[#DCE3EC] bg-[#EFF3F8] p-1 self-start md:self-auto">
             <Link
               href="/booking"
-              className="flex-1 sm:flex-initial text-center rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition"
+              className="flex-1 sm:flex-initial text-center rounded-md px-3.5 sm:px-4 py-2 text-xs font-semibold text-[#475569] hover:text-[#111827] transition"
             >
               Booking Baru
             </Link>
-            <span className="flex-1 sm:flex-initial text-center rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-xs">
+            <span className="flex-1 sm:flex-initial text-center rounded-md bg-[#0055A5] px-3.5 sm:px-4 py-2 text-xs font-semibold text-white">
               Perpanjang (Extend)
             </span>
           </div>
@@ -310,7 +310,7 @@ function ExtendContent() {
         {/* BELUM LOGIN */}
         {requiresAuth || !student ? (
           <div className="rudis-card p-8 sm:p-10 text-center space-y-4">
-            <UserCheck className="mx-auto h-10 w-10 text-[#0270D6]" />
+            <UserCheck className="mx-auto h-10 w-10 text-[#0055A5]" />
             <div className="space-y-1 max-w-md mx-auto">
               <h2 className="text-base font-bold text-[#0F172A]">
                 Login Peminjam Sesi Awal Diperlukan
@@ -432,7 +432,7 @@ function ExtendContent() {
         ) : target.status === 'waiting_extend' || target.hasPendingExtend ? (
           /* SEDANG MENUNGGU KONFIRMASI PERPANJANGAN */
           <div className="rudis-card p-8 sm:p-10 text-center space-y-4">
-            <Hourglass className="mx-auto h-10 w-10 text-[#0270D6]" />
+            <Hourglass className="mx-auto h-10 w-10 text-[#0055A5]" />
             <div className="space-y-1 max-w-md mx-auto">
               <h2 className="text-base font-bold text-[#0F172A]">
                 Perpanjangan RUDIS {target.roomId} Menunggu Tukar KTM
@@ -622,7 +622,7 @@ function ExtendContent() {
                     </div>
 
                     {target.nextBlockingSlot && (
-                      <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-[#EDF7FF] p-3.5 text-[#004494]">
+                      <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-[#EDF4FA] p-3.5 text-[#003264]">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <span>
                           <strong>Info Slot Berikutnya:</strong> RUDIS {target.roomId} sudah
@@ -657,17 +657,17 @@ function ExtendContent() {
                       1. Informasi Ruangan &amp; Waktu Perpanjangan
                     </h2>
 
-                    <div className="rounded-xl border border-blue-200/80 bg-[#EDF7FF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="rounded-xl border border-blue-200/80 bg-[#EDF4FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#004494]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#003264]">
                           RUANGAN YANG SEDANG DIPINJAM • #{target.bookingCode}
                         </p>
-                        <h3 className="text-sm sm:text-base font-bold text-[#004494]">
+                        <h3 className="text-sm sm:text-base font-bold text-[#003264]">
                           {targetRoom?.name || `RUDIS ${target.roomId}`} — Lantai{' '}
                           {target.roomId.split('.')[0]}
                           {targetRoom ? ` (${targetRoom.furnitureType})` : ''}
                         </h3>
-                        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#004494]/85">
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#003264]/85">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
                             Sesi aktif:{' '}
@@ -683,7 +683,7 @@ function ExtendContent() {
                         </p>
                       </div>
 
-                      <span className="self-start sm:self-center shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0270D6] shadow-2xs ring-1 ring-blue-600/15">
+                      <span className="self-start sm:self-center shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0055A5] shadow-2xs ring-1 ring-blue-600/15">
                         Slot {target.endTime}–{newEndTime} Kosong
                       </span>
                     </div>
@@ -748,7 +748,7 @@ function ExtendContent() {
                           required
                           value={memberCount}
                           onChange={(e) => setMemberCount(Number(e.target.value))}
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         />
                       </div>
 
@@ -760,7 +760,7 @@ function ExtendContent() {
                           required
                           value={guaranteeCard}
                           onChange={(e) => setGuaranteeCard(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         >
                           <option value="">Pilih Kartu Jaminan</option>
                           {GUARANTEE_CARDS.map((card) => (
@@ -779,7 +779,7 @@ function ExtendContent() {
                       <h2 className="text-sm sm:text-base font-bold text-[#0F172A]">
                         2. Surat Kuasa OTP &amp; Data Perwakilan Baru
                       </h2>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#004494] self-start sm:self-auto">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-semibold text-[#003264] self-start sm:self-auto">
                         <UserCheck className="h-3.5 w-3.5" />
                         Peminjam Awal: NIM {student.nim}
                       </span>
@@ -787,7 +787,7 @@ function ExtendContent() {
 
                     <div className="rounded-xl border border-blue-200/80 bg-[#F8FAFC] p-4 space-y-3">
                       <div className="flex items-start gap-2.5 text-xs text-[#334155]">
-                        <ShieldCheck className="h-4 w-4 shrink-0 text-[#0270D6] mt-0.5" />
+                        <ShieldCheck className="h-4 w-4 shrink-0 text-[#0055A5] mt-0.5" />
                         <p className="leading-relaxed">
                           Masukkan <strong>NIM perwakilan baru</strong> lalu kirim{' '}
                           <strong>OTP Surat Kuasa</strong> ke Outlook perwakilan baru tersebut.
@@ -814,7 +814,7 @@ function ExtendContent() {
                                   setOtpFeedback(null);
                                 }}
                                 placeholder="Contoh: 105223099"
-                                className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                                className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                               />
                             </div>
                             <button
@@ -823,7 +823,7 @@ function ExtendContent() {
                               disabled={
                                 otpSending || otpCooldown > 0 || !isRepNimValid || isSameAsInitial
                               }
-                              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#0270D6] bg-[#EDF7FF] px-3.5 py-2.5 text-xs font-semibold text-[#004494] hover:bg-[#D9EEFF] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition"
+                              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#0055A5] bg-[#EDF4FA] px-3.5 py-2.5 text-xs font-semibold text-[#003264] hover:bg-[#D9E7F4] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition"
                             >
                               {otpSending ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -867,7 +867,7 @@ function ExtendContent() {
                             value={otpCode}
                             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                             placeholder="6 digit OTP dari B"
-                            className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.25em] text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                            className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.25em] text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                           />
                           <p className="text-[11px] text-[#64748B]">
                             Hanya berlaku untuk persetujuan perpanjangan ini (bukan login akun).
@@ -904,7 +904,7 @@ function ExtendContent() {
                           value={newRepName}
                           onChange={(e) => setNewRepName(e.target.value)}
                           placeholder="Sesuai KTM perwakilan baru"
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         />
                       </div>
 
@@ -916,7 +916,7 @@ function ExtendContent() {
                           required
                           value={studyProgram}
                           onChange={(e) => setStudyProgram(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         >
                           <option value="">Pilih Program Studi</option>
                           {STUDY_PROGRAMS.map((prodi) => (
@@ -937,7 +937,7 @@ function ExtendContent() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="nama@email.com"
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         />
                       </div>
 
@@ -951,7 +951,7 @@ function ExtendContent() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="0812xxxxxxxx"
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         />
                       </div>
 
@@ -965,7 +965,7 @@ function ExtendContent() {
                           value={purpose}
                           onChange={(e) => setPurpose(e.target.value)}
                           placeholder="Contoh: Melanjutkan Diskusi Tugas Besar"
-                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1011,7 +1011,7 @@ function ExtendContent() {
                 <span
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
                     canOpenExtendForm
-                      ? 'bg-[#D9EEFF] text-[#0058B8]'
+                      ? 'bg-[#D9E7F4] text-[#003F7D]'
                       : !target.canExtendByDuration && !target.isBlockedByNextBooking && !isAlreadyExtended && !target.isAtClosing
                       ? 'bg-amber-100 text-amber-800'
                       : 'bg-rose-100 text-rose-700'
@@ -1047,7 +1047,7 @@ function ExtendContent() {
                   <>
                     <div className="flex justify-between gap-2">
                       <dt className="text-[#475569]">Waktu Tambahan</dt>
-                      <dd className="font-mono font-bold text-[#0270D6]">
+                      <dd className="font-mono font-bold text-[#0055A5]">
                         {target.endTime} – {newEndTime} WIB
                       </dd>
                     </div>

@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, RefreshCw, Timer } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarClock,
+  Lock,
+  RefreshCw,
+  Timer,
+} from 'lucide-react';
 import { useRudis } from '@/context/RudisContext';
-import { getDeadlineStatus } from '@/lib/time';
+import { getQueueDisplayState } from '@/lib/bookingShift';
 import { Booking } from '@/types/rudis';
 
 interface TicketViewProps {
@@ -27,21 +34,9 @@ export function TicketView({ booking }: TicketViewProps) {
     return () => clearInterval(id);
   }, [isWaiting]);
 
-  const slaMinutes: 10 | 5 | 0.5 = booking.isWalkIn
-    ? 0.5
-    : booking.status === 'waiting_extend'
-    ? 5
-    : 10;
-  const slaText =
-    slaMinutes === 0.5 ? '30 detik' : `${slaMinutes} menit`;
-  const deadline = getDeadlineStatus(
-    currentTime,
-    booking.confirmationDeadlineAt,
-    slaMinutes,
-    nowMs,
-    booking.date,
-    todayDate
-  );
+  const queueDisplay = getQueueDisplayState(booking, todayDate, currentTime, nowMs);
+  const slaMinutes = queueDisplay.slaMinutes;
+  const slaText = slaMinutes === 0.5 ? '30 detik' : `${slaMinutes} menit`;
 
   const statusMeta = {
     waiting_confirmation: {
@@ -72,10 +67,58 @@ export function TicketView({ booking }: TicketViewProps) {
   }[booking.status];
 
   const floorNum = booking.roomId.split('.')[0];
-  const countdownText = deadline.countdownLabel;
+  const countdownText = queueDisplay.countdownText;
+  const wasShifted =
+    (booking.shiftCount ?? 0) > 0 &&
+    Boolean(booking.originalStartTime && booking.originalEndTime);
+
+  const BannerIcon =
+    queueDisplay.stage === 'overdue'
+      ? AlertTriangle
+      : queueDisplay.stage === 'tentative'
+      ? CalendarClock
+      : queueDisplay.stage === 'locked_prestart'
+      ? Lock
+      : Timer;
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
+      {booking.status === 'cancelled' && booking.cancelReason && (
+        <section className="rounded-xl border border-rose-300 bg-rose-50 p-4 sm:p-5 text-xs sm:text-sm text-rose-950 shadow-2xs space-y-1">
+          <p className="font-bold text-rose-900">
+            Booking Dibatalkan / Dihanguskan
+          </p>
+          <p className="leading-relaxed">{booking.cancelReason}</p>
+          {booking.originalStartTime && booking.originalEndTime && (
+            <p className="font-mono text-[11px] text-rose-800">
+              Jadwal pengajuan awal: {booking.originalStartTime}–{booking.originalEndTime} WIB
+            </p>
+          )}
+        </section>
+      )}
+
+      {wasShifted && booking.status !== 'cancelled' && (
+        <section className="rounded-xl border border-[#B3CFE9] bg-[#EDF4FA] p-4 sm:p-5 text-xs sm:text-sm text-[#003264] space-y-1">
+          <p className="font-bold">
+            Jadwal Booking Anda Otomatis Tergeser Pemakaian Walk-in
+          </p>
+          <p className="leading-relaxed">
+            Jadwal semula{' '}
+            <strong className="font-mono line-through opacity-75">
+              {booking.originalStartTime}–{booking.originalEndTime} WIB
+            </strong>{' '}
+            bergeser menjadi{' '}
+            <strong className="font-mono text-[#0055A5]">
+              {booking.startTime}–{booking.endTime} WIB
+            </strong>{' '}
+            karena ada pemakaian langsung di Sirkulasi Lt. 9 sebelum batas kunci H-30 menit. Kode
+            booking tetap aktif — penguncian H-30m mengikuti jam mulai baru pukul{' '}
+            <strong className="font-mono">{queueDisplay.lockTime} WIB</strong> dan batas konfirmasi
+            5 menit s.d. <strong className="font-mono">{queueDisplay.deadlineTimeHhMm} WIB</strong>.
+          </p>
+        </section>
+      )}
+
       {isFromPastDay &&
         (booking.status === 'active' ||
           booking.status === 'waiting_extend' ||
@@ -92,29 +135,46 @@ export function TicketView({ booking }: TicketViewProps) {
           </section>
         )}
 
-      {/* Countdown Warning Banner (Mobile Figma #40:5023 & Desktop #45:1489) */}
+      {/* Countdown / Status Banner */}
       {isWaiting && (
         <section
-          className={`rounded-xl border p-4 sm:p-6 shadow-2xs ${
-            deadline.isOverdue
-              ? 'border-rose-300/70 bg-rose-50 text-rose-950'
+          className={`rounded-xl border p-4 sm:p-6 ${
+            queueDisplay.stage === 'overdue'
+              ? 'border-rose-300 bg-rose-50 text-rose-950'
+              : queueDisplay.stage === 'tentative'
+              ? 'border-dashed border-amber-400/80 bg-amber-50/80 text-amber-950'
+              : queueDisplay.stage === 'locked_prestart'
+              ? 'border-[#B3CFE9] bg-[#EDF4FA] text-[#003264]'
               : 'border-amber-700/25 bg-[#FEF3C7] text-[#78350F]'
           }`}
         >
-          {/* Mobile layout: Row 1 (Icon + Title + White Countdown Pill), Row 2 (Body) */}
+          {/* Mobile layout: Row 1 (Icon + Title + White Pill), Row 2 (Body) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
               <div className="flex items-center justify-between gap-2 sm:block">
                 <div className="flex items-center gap-2 sm:items-start sm:gap-4">
-                  <Timer className="h-4 w-4 sm:h-6 sm:w-6 shrink-0 sm:mt-0.5" />
+                  <BannerIcon className="h-4 w-4 sm:h-6 sm:w-6 shrink-0 sm:mt-0.5" />
                   <h1 className="text-base sm:text-lg font-semibold leading-snug sm:hidden">
-                    {deadline.isOverdue ? 'Batas Waktu Lewat!' : 'Konfirmasi di Lt. 9'}
+                    {queueDisplay.stage === 'overdue'
+                      ? 'Batas Waktu Lewat!'
+                      : queueDisplay.stage === 'tentative'
+                      ? 'Booking Tentatif'
+                      : queueDisplay.stage === 'locked_prestart'
+                      ? 'Jadwal Terkunci'
+                      : 'Konfirmasi di Lt. 9'}
                   </h1>
                 </div>
 
-                {/* Mobile compact countdown badge */}
-                <div className="sm:hidden shrink-0 rounded-lg bg-white px-3.5 py-1 shadow-2xs">
-                  <span className="font-mono text-lg font-semibold text-[#DC2626]">
+                {/* Mobile compact badge */}
+                <div className="sm:hidden shrink-0 rounded-lg border border-[#DCE3EC] bg-white px-3.5 py-1">
+                  <span
+                    className={`font-mono text-base font-semibold ${
+                      queueDisplay.stage === 'tentative' ||
+                      queueDisplay.stage === 'locked_prestart'
+                        ? 'text-[#0055A5]'
+                        : 'text-[#DC2626]'
+                    }`}
+                  >
                     {countdownText}
                   </span>
                 </div>
@@ -122,26 +182,64 @@ export function TicketView({ booking }: TicketViewProps) {
 
               <div className="space-y-1">
                 <h1 className="hidden sm:block text-lg font-semibold">
-                  {deadline.isOverdue
+                  {queueDisplay.stage === 'overdue'
                     ? 'Melewati Batas Waktu Konfirmasi di Lt. 9!'
+                    : queueDisplay.stage === 'tentative'
+                    ? 'Booking Masih Bersifat Tentatif (Belum H-30 Menit)'
+                    : queueDisplay.stage === 'locked_prestart'
+                    ? 'Jadwal Booking Sudah Terkunci (H-30 Menit)'
                     : 'Segera Konfirmasi di Sirkulasi Lantai 9'}
                 </h1>
                 <p className="text-xs sm:text-sm leading-relaxed">
-                  {deadline.isOverdue
-                    ? `Batas peringatan ${slaText} telah lewat (${deadline.label}). Segera konfirmasi ke petugas Lt. 9 sebelum staff menghanguskan booking secara manual.`
-                    : booking.isWalkIn
-                    ? `Tunjukkan kode Walk-in di bawah beserta KTM fisik & cek SIUP kepada petugas Lt. 9 (batas peringatan 30 detik).`
-                    : `Tunjukkan kode booking di bawah kepada staff perpustakaan sebelum batas waktu konfirmasi berakhir (10m booking awal / 5m perpanjangan).`}
+                  {queueDisplay.stage === 'overdue' ? (
+                    `Batas peringatan ${slaText} telah lewat (${queueDisplay.badgeLabel}). Segera konfirmasi ke petugas Lt. 9 sebelum staff menghanguskan booking secara manual.`
+                  ) : queueDisplay.stage === 'tentative' ? (
+                    <>
+                      Jadwal akan otomatis <strong>terkunci pukul {queueDisplay.lockTime} WIB</strong>{' '}
+                      (30 menit sebelum sesi dimulai). Sebelum terkunci, pemakaian langsung (Walk-in)
+                      di Lt. 9 dapat menggeser jadwal Anda ke jam berikutnya.
+                    </>
+                  ) : queueDisplay.stage === 'locked_prestart' ? (
+                    <>
+                      Slot Anda aman &amp; tidak bisa digeser Walk-in. Harap hadir di Sirkulasi Lt.
+                      9 saat sesi dimulai — batas konfirmasi 5 menit berakhir pukul{' '}
+                      <strong className="font-mono">{queueDisplay.deadlineTimeHhMm} WIB</strong>.
+                    </>
+                  ) : booking.isWalkIn ? (
+                    `Tunjukkan kode Walk-in di bawah beserta KTM fisik & cek SIUP kepada petugas Lt. 9 (batas peringatan 30 detik).`
+                  ) : (
+                    `Tunjukkan kode booking di bawah kepada staff perpustakaan sebelum batas waktu konfirmasi berakhir (5m booking awal / 5m perpanjangan).`
+                  )}
                 </p>
               </div>
             </div>
 
-            {/* Desktop countdown card */}
-            <div className="hidden sm:flex shrink-0 flex-col items-center rounded-xl border border-slate-200/90 bg-white px-6 py-3.5 text-center shadow-2xs">
+            {/* Desktop card */}
+            <div className="hidden sm:flex shrink-0 flex-col items-center rounded-xl border border-[#DCE3EC] bg-white px-5 py-3.5 text-center">
               <p className="text-[11px] font-medium text-slate-600">
-                {deadline.isOverdue ? 'Status Batas' : 'Sisa Waktu'}
+                {queueDisplay.stage === 'overdue'
+                  ? 'Status Batas'
+                  : queueDisplay.stage === 'tentative'
+                  ? 'Terkunci Otomatis'
+                  : queueDisplay.stage === 'locked_prestart'
+                  ? 'Mulai Sesi'
+                  : 'Sisa Waktu'}
               </p>
-              <p className="font-mono text-2xl font-semibold text-[#DC2626]">{countdownText}</p>
+              <p
+                className={`font-mono text-xl font-semibold ${
+                  queueDisplay.stage === 'tentative' ||
+                  queueDisplay.stage === 'locked_prestart'
+                    ? 'text-[#0055A5]'
+                    : 'text-[#DC2626]'
+                }`}
+              >
+                {countdownText}
+              </p>
+              {queueDisplay.stage === 'locked_prestart' && (
+                <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+                  Batas 5m: {queueDisplay.deadlineTimeHhMm}
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -184,6 +282,11 @@ export function TicketView({ booking }: TicketViewProps) {
               <p className="mt-0.5 font-mono text-sm sm:text-base font-semibold text-blue-600">
                 {booking.startTime}–{booking.pendingExtendEndTime || booking.endTime} WIB
               </p>
+              {wasShifted && (
+                <p className="font-mono text-[10px] text-amber-700 line-through">
+                  Semula {booking.originalStartTime}–{booking.originalEndTime}
+                </p>
+              )}
               <p className="font-mono text-[11px] text-slate-500">{booking.date}</p>
             </div>
             <div>
@@ -209,8 +312,8 @@ export function TicketView({ booking }: TicketViewProps) {
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-              <div className="flex items-start gap-2.5 sm:gap-4 rounded-xl border border-slate-200/90 bg-slate-50 p-4">
-                <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs sm:text-sm font-semibold text-blue-900 ring-1 ring-inset ring-blue-600/15">
+              <div className="flex items-start gap-2.5 sm:gap-4 rounded-xl border border-[#DCE3EC] bg-[#EFF3F8]/70 p-4">
+                <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#EDF4FA] text-xs sm:text-sm font-semibold text-[#003264] ring-1 ring-inset ring-[#0055A5]/20">
                   1
                 </div>
                 <div className="space-y-0.5">
@@ -224,8 +327,8 @@ export function TicketView({ booking }: TicketViewProps) {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 sm:gap-4 rounded-xl border border-slate-200/90 bg-slate-50 p-4">
-                <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs sm:text-sm font-semibold text-blue-900 ring-1 ring-inset ring-blue-600/15">
+              <div className="flex items-start gap-2.5 sm:gap-4 rounded-xl border border-[#DCE3EC] bg-[#EFF3F8]/70 p-4">
+                <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#EDF4FA] text-xs sm:text-sm font-semibold text-[#003264] ring-1 ring-inset ring-[#0055A5]/20">
                   2
                 </div>
                 <div className="space-y-0.5">

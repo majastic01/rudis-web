@@ -219,12 +219,13 @@ export function getDeadlineStatus(
             label: `Lewat ${absSecs}d (Batas 30d)`,
           };
         }
+        const lateLabel = formatOverstayLabel(lateMins);
         return {
           remainingMinutes: -lateMins,
           remainingSeconds: diffSeconds,
           isOverdue: true,
-          countdownLabel: `Lewat ${lateMins}m`,
-          label: `Lewat ${lateMins}m (Batas ${slaShort})`,
+          countdownLabel: `Lewat ${lateLabel}`,
+          label: `Lewat ${lateLabel} (Batas ${slaShort})`,
         };
       }
       const mm = String(Math.floor(diffSeconds / 60)).padStart(2, '0');

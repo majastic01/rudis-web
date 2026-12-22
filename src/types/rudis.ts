@@ -84,11 +84,14 @@ export interface Booking {
   ktmHeldByName: string;
   ktmHeldByNim: string;
   createdAt: string;       // "HH:MM"
-  confirmationDeadlineAt?: string; // "HH:MM" (createdAt + 10m initial / + 5m extend)
+  confirmationDeadlineAt?: string; // ISO timestamptz / "HH:MM" (5m login / 30s Walk-in / 5m extend)
   keyGivenAt?: string;
   returnedAt?: string;
   cancelReason?: string;
   sheetSynced?: boolean;
+  originalStartTime?: string;
+  originalEndTime?: string;
+  shiftCount?: number;
 }
 
 export interface PublicRoomSlot {
@@ -99,6 +102,7 @@ export interface PublicRoomSlot {
   endTime: string;
   slotType: 'initial' | 'extension';
   bookingStatus: BookingStatus;
+  isWalkIn?: boolean;
 }
 
 export interface StudentSession {

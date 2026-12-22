@@ -16,6 +16,11 @@ import {
 import { useRudis } from '@/context/RudisContext';
 import { StudentShell } from '@/components/StudentShell';
 import { CircularTimePicker } from '@/components/CircularTimePicker';
+import {
+  getSlotLockTime,
+  isSlotTentative,
+  LOGIN_CONFIRM_SLA_MINUTES,
+} from '@/lib/bookingShift';
 import { GUARANTEE_CARDS, STUDY_PROGRAMS } from '@/types/rudis';
 import {
   CLOSE_TIME,
@@ -98,6 +103,8 @@ function BookingContent() {
   );
   const endTime = minutesToTime(endMin);
   const durationMinutes = endMin - startMin;
+  const isTentativeSelection = startMin - nowMin > 30;
+  const tentativeLockAt = getSlotLockTime(startTime);
 
   const handleStartTimeChange = (nextStart: string) => {
     const nextStartMin = timeToMinutes(nextStart);
@@ -179,8 +186,8 @@ function BookingContent() {
             </p>
           </div>
 
-          <div className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200/90 bg-[#F1F5F9] p-1 self-start md:self-auto">
-            <span className="flex-1 sm:flex-initial text-center rounded-lg bg-gradient-to-r from-[#058EFF] to-[#026AD4] px-4 sm:px-5 py-2 text-xs font-semibold text-white shadow-xs">
+          <div className="inline-flex w-full sm:w-auto rounded-lg border border-[#DCE3EC] bg-[#EFF3F8] p-1 self-start md:self-auto">
+            <span className="flex-1 sm:flex-initial text-center rounded-md bg-[#0055A5] px-4 sm:px-5 py-2 text-xs font-semibold text-white">
               Booking Baru
             </span>
             <Link
@@ -215,7 +222,7 @@ function BookingContent() {
         )}
 
         {hasActiveSession && myBooking && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 bg-[#EDF7FF] p-4 text-xs text-[#004494]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#B3CFE9] bg-[#EDF4FA] p-4 text-xs text-[#003264]">
             <div>
               <p className="font-bold">
                 Anda masih memiliki sesi aktif/menunggu ({myBooking.bookingCode})
@@ -313,7 +320,7 @@ function BookingContent() {
                     value={name}
                     onChange={(e) => setCustomName(e.target.value)}
                     placeholder="Masukkan nama lengkap"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
 
@@ -325,7 +332,7 @@ function BookingContent() {
                     required
                     value={studyProgram}
                     onChange={(e) => setCustomStudyProgram(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   >
                     <option value="">Pilih Program Studi</option>
                     {STUDY_PROGRAMS.map((prodi) => (
@@ -346,7 +353,7 @@ function BookingContent() {
                     value={email}
                     onChange={(e) => setCustomEmail(e.target.value)}
                     placeholder="nama@email.com"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
 
@@ -360,7 +367,7 @@ function BookingContent() {
                     value={phone}
                     onChange={(e) => setCustomPhone(e.target.value)}
                     placeholder="0812xxxxxxxx"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
 
@@ -374,7 +381,7 @@ function BookingContent() {
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     placeholder="Contoh: Diskusi Tugas Besar"
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
               </div>
@@ -397,7 +404,7 @@ function BookingContent() {
                     required
                     value={memberCount}
                     onChange={(e) => setMemberCount(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   />
                 </div>
 
@@ -409,7 +416,7 @@ function BookingContent() {
                     required
                     value={guaranteeCard}
                     onChange={(e) => setGuaranteeCard(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                   >
                     <option value="">Pilih Kartu Jaminan</option>
                     {GUARANTEE_CARDS.map((card) => (
@@ -428,7 +435,7 @@ function BookingContent() {
                 <select
                   value={effectiveRoomId}
                   onChange={(e) => setRoomId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#0055A5] focus:outline-none"
                 >
                   {rooms.map((r) => {
                     const held = isRoomHeldCarryover(r.id);
@@ -544,7 +551,7 @@ function BookingContent() {
           <aside className="lg:col-span-4 rudis-card p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
               <h2 className="text-base font-bold text-[#0F172A]">Ringkasan Jadwal</h2>
-              <span className="rounded-full bg-[#D9EEFF] px-3 py-1 text-[11px] font-semibold text-[#0058B8]">
+              <span className="rounded-full bg-[#D9E7F4] px-3 py-1 text-[11px] font-semibold text-[#003F7D]">
                 Booking Awal
               </span>
             </div>
@@ -558,7 +565,7 @@ function BookingContent() {
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[#475569]">Waktu</dt>
-                <dd className="font-mono font-bold text-[#0270D6]">
+                <dd className="font-mono font-bold text-[#0055A5]">
                   {startTime} – {endTime} WIB
                 </dd>
               </div>
@@ -582,27 +589,45 @@ function BookingContent() {
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[#475569]">Batas Ambil Kunci</dt>
-                <dd className="font-semibold text-[#92400E]">10 Menit di Lt. 9</dd>
+                <dd className="font-semibold text-[#92400E]">
+                  {LOGIN_CONFIRM_SLA_MINUTES} Menit (Mulai Sesi)
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#475569]">Status Kunci Slot</dt>
+                <dd
+                  className={`font-semibold ${
+                    isTentativeSelection ? 'text-amber-700' : 'text-[#0055A5]'
+                  }`}
+                >
+                  {isTentativeSelection
+                    ? `Tentatif (Kunci ${tentativeLockAt})`
+                    : 'Terkunci Langsung'}
+                </dd>
               </div>
             </dl>
 
-            <div className="rounded-xl bg-[#EDF7FF] p-3.5 text-xs text-[#004494] space-y-1.5">
+            <div className="rounded-lg bg-[#EDF4FA] border border-[#B3CFE9]/70 p-3.5 text-xs text-[#003264] space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold">
-                <Info className="h-4 w-4 shrink-0 text-[#0270D6]" />
-                <span>Syarat Wajib di Lantai 9</span>
+                <Info className="h-4 w-4 shrink-0 text-[#0055A5]" />
+                <span>Syarat &amp; Aturan H-30 Menit</span>
               </p>
               <p className="leading-relaxed">
-                1. Isi Data Mahasiswa seluruh anggota di PC perpustakaan.
+                1. Isi Data Mahasiswa seluruh anggota di PC perpustakaan &amp; tukar kartu jaminan
+                ({guaranteeCard || 'KTM'}) maksimal{' '}
+                <strong>{LOGIN_CONFIRM_SLA_MINUTES} menit</strong> sejak sesi dimulai.
               </p>
               <p className="leading-relaxed">
-                2. Serahkan kartu jaminan ({guaranteeCard || 'KTM'}) untuk ditukar dengan kunci ruangan.
+                2. Booking terkunci otomatis <strong>30 menit sebelum jam mulai</strong>. Sebelum
+                terkunci, pemakaian langsung (Walk-in) di Lt. 9 dapat menggeser jadwal Anda ke jam
+                berikutnya.
               </p>
             </div>
 
             {/* Jadwal Terisi Hari Ini pada Ruangan Terpilih */}
             <div className="border-t border-slate-200/70 pt-3.5 space-y-2 text-xs">
               <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                <Clock className="h-3.5 w-3.5 text-[#0270D6]" />
+                <Clock className="h-3.5 w-3.5 text-[#0055A5]" />
                 <span>Slot Terisi Hari Ini ({selectedRoom?.name || 'Ruangan'})</span>
               </p>
               {todayRoomSlots.length === 0 ? (
@@ -621,13 +646,24 @@ function BookingContent() {
                     const isClashing =
                       startMin < timeToMinutes(slot.endTime) &&
                       endMin > timeToMinutes(slot.startTime);
+                    const tentative = isSlotTentative(
+                      {
+                        startTime: slot.startTime,
+                        slotType: slot.slotType,
+                        bookingStatus: slot.bookingStatus,
+                        isWalkIn: Boolean(slot.isWalkIn),
+                      },
+                      nowMin
+                    );
                     return (
                       <div
                         key={slot.id}
                         className={`flex items-center justify-between rounded-lg px-3 py-1.5 font-mono text-[11px] ${
                           isClashing
                             ? 'border border-[#DC2626]/30 bg-[#FEE2E2] text-[#991B1B]'
-                            : 'bg-[#F4F7FB] text-[#0F172A]'
+                            : tentative
+                            ? 'border border-dashed border-amber-300 bg-amber-50/70 text-amber-950'
+                            : 'bg-[#EFF3F8] text-[#111827]'
                         }`}
                       >
                         <span className="font-semibold">
@@ -640,7 +676,9 @@ function BookingContent() {
                             ? 'Dipakai'
                             : slot.bookingStatus === 'waiting_extend'
                             ? 'Extend'
-                            : 'Dibooking'}
+                            : tentative
+                            ? 'Tentatif'
+                            : 'Terkunci'}
                         </span>
                       </div>
                     );

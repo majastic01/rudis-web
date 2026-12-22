@@ -52,16 +52,16 @@ export default function StaffLoginPage() {
       bottomLinkHref="/login"
       bottomLinkLabel="Bukan pegawai perpustakaan? Login OTP Mahasiswa"
     >
-      <div className="rudis-animate-scale-in w-full max-w-md rounded-3xl border border-slate-200/80 bg-white shadow-[0_20px_50px_-12px_rgba(5,142,255,0.16)] overflow-hidden">
-        <div className="h-1.5 w-full rudis-accent-bar" />
+      <div className="rudis-animate-scale-in w-full max-w-md rounded-xl border border-[#DCE3EC] bg-white shadow-sm overflow-hidden">
+        <div className="h-[3px] w-full rudis-accent-bar" />
 
         <div className="p-5 sm:p-8 space-y-6">
           <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D9EEFF] px-3 py-1 text-[11px] font-semibold text-[#0058B8]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D9E7F4] px-3 py-1 text-[11px] font-semibold text-[#003F7D]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Akses Khusus Pegawai Perpustakaan
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111827]">
               Masuk ke Portal Staff
             </h1>
             <p className="text-xs leading-5 text-[#475569]">
@@ -104,7 +104,7 @@ export default function StaffLoginPage() {
                   placeholder="perpus1 atau perpus1@rudis.perpus"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200/80 bg-white pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none focus:ring-2 focus:ring-[#058EFF]/15 disabled:opacity-60"
+                  className="w-full rounded-lg border border-[#C5D0DF] bg-white pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-[#111827] focus:border-[#0055A5] focus:outline-none focus:ring-2 focus:ring-[#0055A5]/15 disabled:opacity-60"
                 />
               </div>
             </div>
@@ -120,7 +120,7 @@ export default function StaffLoginPage() {
                   placeholder="Masukkan kata sandi petugas"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200/80 bg-white pl-10 pr-10 py-2.5 text-xs sm:text-sm text-[#0F172A] focus:border-[#058EFF] focus:outline-none focus:ring-2 focus:ring-[#058EFF]/15 disabled:opacity-60"
+                  className="w-full rounded-lg border border-[#C5D0DF] bg-white pl-10 pr-10 py-2.5 text-xs sm:text-sm text-[#111827] focus:border-[#0055A5] focus:outline-none focus:ring-2 focus:ring-[#0055A5]/15 disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -151,7 +151,7 @@ export default function StaffLoginPage() {
 
           <div className="border-t border-slate-200/70 pt-4 text-center text-xs text-[#475569]">
             Bukan pegawai perpustakaan?{' '}
-            <Link href="/login" className="font-semibold text-[#0270D6] hover:underline">
+            <Link href="/login" className="font-semibold text-[#0055A5] hover:underline">
               Login OTP Mahasiswa
             </Link>
           </div>

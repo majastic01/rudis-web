@@ -61,7 +61,7 @@ export default function HomePage() {
     if (avail.isImmediate) {
       return 'bg-emerald-50 text-emerald-700 ring-emerald-600/25 font-sans';
     }
-    return 'bg-[#EDF7FF] text-[#0270D6] ring-[#058EFF]/25 font-mono';
+    return 'bg-[#EDF4FA] text-[#004B93] ring-[#0055A5]/25 font-mono';
   };
 
   const floor8Rooms = rooms
@@ -96,22 +96,24 @@ export default function HomePage() {
 
         {/* Active Student Ticket Banner */}
         {myBooking && myBooking.status !== 'cancelled' && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50 to-indigo-50/60 px-5 py-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#B3CFE9] bg-[#EDF4FA] px-5 py-4">
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg bg-blue-600 px-2.5 py-0.5 font-mono text-xs font-bold text-white shadow-2xs">
+                <span className="rounded-md bg-[#0055A5] px-2.5 py-0.5 font-mono text-xs font-bold text-white">
                   {myBooking.bookingCode}
                 </span>
-                <span className="text-sm font-semibold text-slate-900">
+                <span className="text-sm font-semibold text-[#111827]">
                   Tiket Aktif • RUDIS {myBooking.roomId} ({myBooking.startTime}–
                   {myBooking.pendingExtendEndTime || myBooking.endTime} WIB)
                 </span>
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-[#475569]">
                 Status:{' '}
-                <strong className="text-blue-900">
+                <strong className="text-[#003264]">
                   {myBooking.status === 'waiting_confirmation'
-                    ? 'Menunggu Konfirmasi di Lt. 9 (Batas 10 menit)'
+                    ? myBooking.isWalkIn
+                      ? 'Menunggu Konfirmasi di Lt. 9 (Batas 30 detik)'
+                      : 'Menunggu Konfirmasi di Lt. 9 (Batas 5 menit sejak mulai)'
                     : myBooking.status === 'waiting_extend'
                     ? 'Menunggu Tukar KTM Perpanjangan di Lt. 9 (Batas 5 menit)'
                     : myBooking.status === 'active'
@@ -147,7 +149,7 @@ export default function HomePage() {
 
             <Link
               href="/booking"
-              className="rudis-btn-primary inline-flex shrink-0 items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold"
+              className="rudis-btn-primary inline-flex w-full md:w-auto shrink-0 items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold"
             >
               <CalendarClock className="h-4 w-4" />
               <span>Booking / Perpanjang Sekarang</span>
@@ -171,52 +173,52 @@ export default function HomePage() {
 
             {/* Portal Aksi Halaman Umum (Login + Walk-in Booking & Perpanjangan) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rudis-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/15">
+              <div className="rudis-card p-4 sm:p-5 flex flex-col sm:flex-row md:flex-col xl:flex-row md:items-stretch xl:items-center justify-between gap-4 min-w-0">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF4FA] text-[#0055A5] ring-1 ring-inset ring-[#0055A5]/15">
                     <LogIn className="h-5 w-5" />
                   </div>
-                  <div className="space-y-0.5">
-                    <h2 className="text-sm font-bold text-slate-900">Portal Mahasiswa (Login OTP)</h2>
-                    <p className="text-xs text-slate-500 leading-relaxed">
+                  <div className="space-y-0.5 min-w-0">
+                    <h2 className="text-sm font-bold text-[#111827]">Portal Mahasiswa (Login OTP)</h2>
+                    <p className="text-xs text-[#475569] leading-relaxed">
                       Booking jam nanti, perpanjangan Surat Kuasa OTP, &amp; akses menu lengkap.
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/login"
-                  className="rudis-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+                  className="rudis-btn-primary inline-flex w-full sm:w-auto md:w-full xl:w-auto shrink-0 items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
                 >
                   <span>Masuk</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
-              <div className="rudis-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-amber-200/80 bg-gradient-to-r from-amber-50/50 via-white to-white">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100/80 text-amber-800 ring-1 ring-inset ring-amber-600/20">
+              <div className="rudis-card p-4 sm:p-5 flex flex-col sm:flex-row md:flex-col xl:flex-row md:items-stretch xl:items-center justify-between gap-4 min-w-0">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECF7F2] text-[#007244] ring-1 ring-inset ring-[#008751]/20">
                     <QrCode className="h-5 w-5" />
                   </div>
-                  <div className="space-y-0.5">
-                    <h2 className="text-sm font-bold text-slate-900">
+                  <div className="space-y-0.5 min-w-0">
+                    <h2 className="text-sm font-bold text-[#111827]">
                       Portal Walk-in Lt. 9 (Tanpa Login)
                     </h2>
-                    <p className="text-xs text-slate-500 leading-relaxed">
+                    <p className="text-xs text-[#475569] leading-relaxed">
                       Otomatis menuju tautan harian hari ini (batas peringatan 30 detik).
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto md:w-full xl:w-auto shrink-0">
                   <a
                     href="/api/walkin/enter?mode=booking"
-                    className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+                    className="inline-flex flex-1 xl:flex-initial items-center justify-center gap-1.5 rounded-lg bg-[#111827] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
                   >
                     <CalendarClock className="h-3.5 w-3.5" />
                     <span>Walk-in</span>
                   </a>
                   <a
                     href="/api/walkin/enter?mode=extend"
-                    className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
+                    className="inline-flex flex-1 xl:flex-initial items-center justify-center gap-1.5 rounded-lg border border-[#C5D0DF] bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-[#EFF3F8] transition-colors"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Perpanjang</span>
@@ -232,7 +234,7 @@ export default function HomePage() {
           {/* Card Header + Legends */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/15">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF4FA] text-[#0055A5] ring-1 ring-inset ring-[#0055A5]/15">
                 <LayoutGrid className="h-5 w-5" />
               </div>
               <div>
@@ -251,8 +253,8 @@ export default function HomePage() {
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 Tersedia
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF7FF] px-3 py-1 text-[11px] font-semibold text-[#0270D6] ring-1 ring-inset ring-[#058EFF]/25">
-                <span className="h-2 w-2 rounded-full bg-[#058EFF]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FA] px-3 py-1 text-[11px] font-semibold text-[#004B93] ring-1 ring-inset ring-[#0055A5]/25">
+                <span className="h-2 w-2 rounded-full bg-[#0055A5]" />
                 Tersedia di Jam*
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">
@@ -262,18 +264,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* DESKTOP VIEW: Refined Matrix Table */}
-          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200/90 bg-white">
-            <table className="w-full border-collapse text-center">
+          {/* DESKTOP & TABLET VIEW: Refined Matrix Table */}
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-[#DCE3EC] bg-white">
+            <table className="w-full table-fixed border-collapse text-center">
               <thead>
-                <tr className="border-b border-slate-200/80 bg-slate-50/90">
-                  <th className="w-24 px-4 py-3 text-left text-xs font-semibold text-slate-500">
+                <tr className="border-b border-[#DCE3EC] bg-[#EFF3F8]">
+                  <th className="w-16 lg:w-24 px-2.5 lg:px-4 py-3 text-left text-[11px] lg:text-xs font-semibold text-slate-500">
                     Lt. / Jam*
                   </th>
                   {[1, 2, 3, 4, 5, 6].map((num) => (
                     <th
                       key={num}
-                      className="border-l border-slate-200/60 px-3 py-3 text-xs font-semibold text-slate-800"
+                      className="border-l border-slate-200/60 px-1.5 lg:px-3 py-3 text-[11px] lg:text-xs font-semibold text-slate-800"
                     >
                       Ruang {num}
                     </th>
@@ -286,9 +288,9 @@ export default function HomePage() {
                   { label: 'Lt. 7', roomsList: floor7Rooms },
                 ].map((floorGroup) => (
                   <tr key={floorGroup.label}>
-                    <td className="bg-slate-50/70 px-4 py-6 text-left align-middle">
-                      <p className="text-sm font-bold text-slate-900">{floorGroup.label}</p>
-                      <p className="text-[11px] text-slate-500">Jam*</p>
+                    <td className="bg-[#EFF3F8]/70 px-2.5 lg:px-4 py-4 lg:py-6 text-left align-middle">
+                      <p className="text-xs lg:text-sm font-bold text-[#111827]">{floorGroup.label}</p>
+                      <p className="text-[10px] lg:text-[11px] text-[#475569]">Jam*</p>
                     </td>
                     {floorGroup.roomsList.map((room) => {
                       const avail = getRoomAvailability(room);
@@ -296,32 +298,32 @@ export default function HomePage() {
                       return (
                         <td
                           key={room.id}
-                          className="border-l border-slate-200/60 p-2 align-middle"
+                          className="border-l border-[#DCE3EC]/80 p-1 lg:p-2 align-middle"
                         >
                           <button
                             type="button"
                             onClick={() => setSelectedRoom(room)}
-                            className={`group relative flex w-full flex-col items-center justify-center gap-1.5 rounded-xl p-2.5 transition-all cursor-pointer active:scale-[0.97] ${
+                            className={`group relative flex w-full flex-col items-center justify-center gap-1 lg:gap-1.5 rounded-lg p-1.5 lg:p-2.5 transition-colors cursor-pointer ${
                               isMaint
-                                ? 'bg-slate-50/70 hover:bg-amber-50/40 hover:ring-1 hover:ring-inset hover:ring-amber-500/30'
-                                : 'hover:bg-blue-50/50 hover:ring-1 hover:ring-inset hover:ring-blue-500/30'
+                                ? 'bg-slate-50/80 hover:bg-amber-50/50 hover:ring-1 hover:ring-inset hover:ring-amber-500/30'
+                                : 'hover:bg-[#EDF4FA] hover:ring-1 hover:ring-inset hover:ring-[#0055A5]/25'
                             }`}
                           >
                             <div
-                              className={`flex w-full flex-col items-center justify-center gap-1.5 ${
+                              className={`flex w-full flex-col items-center justify-center gap-1 lg:gap-1.5 ${
                                 isMaint ? 'blur-[1.8px] opacity-35 select-none' : ''
                               }`}
                             >
                               {!isMaint && avail.conditionBadge && (
-                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                                <span className="rounded-full bg-amber-50 px-1.5 lg:px-2 py-0.5 text-[9px] lg:text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20 max-w-full truncate">
                                   {avail.conditionBadge}
                                 </span>
                               )}
-                              <span className="rounded-md bg-slate-100/90 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              <span className="rounded bg-slate-100 px-1.5 lg:px-2 py-0.5 text-[9px] lg:text-[10px] font-medium text-slate-600">
                                 {room.shortTag}
                               </span>
                               <span
-                                className={`w-full max-w-[106px] rounded-xl px-2.5 py-1.5 text-xs font-bold ring-1 ring-inset transition-transform group-hover:scale-105 ${getAvailabilityPillClass(
+                                className={`w-full max-w-[96px] lg:max-w-[106px] rounded-lg px-1.5 lg:px-2.5 py-1.5 text-[11px] lg:text-xs font-bold ring-1 ring-inset ${getAvailabilityPillClass(
                                   avail
                                 )}`}
                               >
@@ -373,16 +375,16 @@ export default function HomePage() {
                         key={room.id}
                         type="button"
                         onClick={() => setSelectedRoom(room)}
-                        className="relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3.5 text-center shadow-2xs hover:border-blue-400 hover:bg-blue-50/30 active:scale-[0.97] transition-all cursor-pointer overflow-hidden"
+                        className="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#DCE3EC] bg-white p-3.5 text-center hover:border-[#7FB0DC] hover:bg-[#EDF4FA]/60 transition-colors cursor-pointer overflow-hidden"
                       >
                         <div
                           className={`flex flex-col items-center justify-center gap-1.5 ${
                             isMaint ? 'blur-[1.8px] opacity-35 select-none' : ''
                           }`}
                         >
-                          <span className="text-xs font-bold text-slate-900">R.{room.id}</span>
+                          <span className="text-xs font-bold text-[#111827]">R.{room.id}</span>
                           <span
-                            className={`rounded-xl px-3 py-1 text-xs font-bold ring-1 ring-inset ${getAvailabilityPillClass(
+                            className={`rounded-lg px-3 py-1 text-xs font-bold ring-1 ring-inset ${getAvailabilityPillClass(
                               avail
                             )}`}
                           >
@@ -391,7 +393,7 @@ export default function HomePage() {
                           {!isMaint && avail.subLabel && (
                             <span
                               className={`text-[10px] font-semibold ${
-                                avail.isHeldCarryover ? 'text-rose-700' : 'text-[#0270D6]'
+                                avail.isHeldCarryover ? 'text-rose-700' : 'text-[#0055A5]'
                               }`}
                             >
                               {avail.subLabel}
@@ -427,14 +429,14 @@ export default function HomePage() {
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="rudis-animate-fade fixed inset-0 z-[999] flex justify-center overflow-y-auto p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm"
+            className="rudis-animate-fade fixed inset-0 z-[999] flex justify-center overflow-y-auto p-3 sm:p-4 bg-slate-900/45"
             onClick={() => setSelectedRoom(null)}
           >
             <div
-              className="rudis-animate-scale-in my-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-3xl border border-slate-200/80 bg-white shadow-2xl overflow-hidden"
+              className="rudis-animate-scale-in my-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-2xl border border-[#DCE3EC] bg-white shadow-xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="h-1 w-full shrink-0 rudis-accent-bar" />
+              <div className="h-[3px] w-full shrink-0 rudis-accent-bar" />
               <div className="rudis-hero-gradient flex shrink-0 items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 text-white">
                 <div className="min-w-0">
                   <p className="text-[11px] uppercase tracking-wider text-blue-100 truncate">
@@ -579,12 +581,18 @@ export default function HomePage() {
                           <div
                             key={`${slot.start}-${slot.end}-${idx}`}
                             title={`${slot.start}–${slot.end} WIB (${
-                              isTaken ? 'Sedang Dipakai' : 'Dibooking'
-                            })`}
-                            className={`absolute inset-y-0.5 rounded-[5px] border shadow-2xs ${
                               isTaken
-                                ? 'border-blue-700/30 bg-[#058EFF]'
-                                : 'border-amber-600/30 bg-amber-400'
+                                ? 'Sedang Dipakai'
+                                : slot.isTentative
+                                ? `Tentatif • Terkunci ${slot.lockTime} WIB`
+                                : 'Booking Terkunci (H-30m)'
+                            })`}
+                            className={`absolute inset-y-0.5 rounded-[4px] border ${
+                              isTaken
+                                ? 'border-[#004B93]/40 bg-[#0055A5]'
+                                : slot.isTentative
+                                ? 'border-dashed border-amber-500/90 bg-amber-200/85'
+                                : 'border-amber-600/35 bg-amber-400'
                             }`}
                             style={{
                               left: `${leftPct}%`,
@@ -622,12 +630,16 @@ export default function HomePage() {
                         Tersedia
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-xs bg-[#058EFF]" />
+                        <span className="h-2 w-2 rounded-xs bg-[#0055A5]" />
                         Dipakai
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <span className="h-2 w-2 rounded-xs bg-amber-400" />
-                        Dibooking
+                        Terkunci H-30m
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-xs border border-dashed border-amber-500 bg-amber-200" />
+                        Tentatif
                       </span>
                       {isLibraryOpenNow && (
                         <span className="inline-flex items-center gap-1">
@@ -652,25 +664,40 @@ export default function HomePage() {
                       return (
                         <div
                           key={idx}
-                          className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 font-mono"
+                          className={`flex items-center justify-between rounded-xl px-3 py-2 font-mono ${
+                            slot.isTentative
+                              ? 'bg-amber-50/60 border border-dashed border-amber-300/80'
+                              : 'bg-slate-50 border border-slate-200/70'
+                          }`}
                         >
                           <span className="font-semibold text-slate-900">
                             {slot.start} – {slot.end} WIB
                           </span>
                           <span
                             className={`text-[11px] font-sans font-semibold ${
-                              isTaken ? 'text-[#0270D6]' : 'text-amber-700'
+                              isTaken
+                                ? 'text-[#0055A5]'
+                                : slot.isTentative
+                                ? 'text-amber-700'
+                                : 'text-amber-800'
                             }`}
                           >
                             {slot.status === 'active'
                               ? 'Sedang Dipakai'
                               : slot.status === 'waiting_extend'
                               ? 'Menunggu Extend'
-                              : 'Dibooking'}
+                              : slot.isTentative
+                              ? `Tentatif (Kunci ${slot.lockTime})`
+                              : 'Booking Terkunci'}
                           </span>
                         </div>
                       );
                     })}
+                    {selectedAvailability.occupiedSlots.some((s) => s.isTentative) && (
+                      <p className="rounded-lg bg-amber-50/70 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                        Jadwal <strong>Tentatif</strong> baru terkunci permanen <strong>30 menit sebelum jam mulai</strong>. Pemakaian langsung (<strong>Walk-in</strong>) di Sirkulasi Lt. 9 dapat menggeser slot tentatif yang bertabrakan.
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -694,11 +721,11 @@ export default function HomePage() {
                   )}
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setSelectedRoom(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer transition"
+                  className="w-full sm:w-auto rounded-lg border border-[#DCE3EC] px-4 py-2.5 text-center font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
                 >
                   Tutup
                 </button>
@@ -711,7 +738,7 @@ export default function HomePage() {
                       myBooking.extendCount === 0 && (
                         <Link
                           href={`/extend?room=${selectedRoom.id}`}
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 font-semibold text-blue-700 hover:bg-blue-100 transition"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-lg border border-[#B3CFE9] bg-[#EDF4FA] px-4 py-2.5 font-semibold text-[#004B93] hover:bg-[#D9E7F4] transition-colors"
                         >
                           <span>Perpanjang Sesi</span>
                         </Link>
@@ -720,7 +747,7 @@ export default function HomePage() {
                       !selectedAvailability.isHeldCarryover && (
                         <Link
                           href={`/booking?room=${selectedRoom.id}`}
-                          className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
+                          className="rudis-btn-primary w-full sm:flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 font-semibold"
                         >
                           <span>Booking Ruangan</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -734,14 +761,14 @@ export default function HomePage() {
                         <>
                           <a
                             href={`/api/walkin/enter?mode=booking&room=${selectedRoom.id}`}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-800 hover:bg-slate-50 transition"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#C5D0DF] bg-white px-4 py-2.5 font-semibold text-slate-800 hover:bg-[#EFF3F8] transition-colors"
                           >
                             <QrCode className="h-3.5 w-3.5" />
                             <span>Walk-in Sekarang</span>
                           </a>
                           <Link
                             href="/login"
-                            className="rudis-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 font-semibold"
+                            className="rudis-btn-primary w-full sm:flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 font-semibold"
                           >
                             <span>Login &amp; Booking</span>
                             <ArrowRight className="h-3.5 w-3.5" />

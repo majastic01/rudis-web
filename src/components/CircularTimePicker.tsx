@@ -131,7 +131,7 @@ export function CircularTimePicker({
       {helperText && (
         <p
           className={`text-[11px] ${
-            helperTone === 'accent' ? 'font-semibold text-[#0270D6]' : 'text-slate-500'
+            helperTone === 'accent' ? 'font-semibold text-[#0055A5]' : 'text-slate-500'
           }`}
         >
           {helperText}
@@ -142,11 +142,11 @@ export function CircularTimePicker({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="rudis-animate-fade fixed inset-0 z-[999] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-2.5 sm:p-4 backdrop-blur-sm"
+            className="rudis-animate-fade fixed inset-0 z-[999] flex items-center justify-center overflow-y-auto bg-slate-900/45 p-2.5 sm:p-4"
             onClick={() => setOpen(false)}
           >
           <div
-            className="rudis-animate-scale-in my-auto w-full max-w-[340px] max-h-[92dvh] overflow-y-auto rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+            className="rudis-animate-scale-in my-auto w-full max-w-[340px] max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3EC] bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Digital Time Display */}
@@ -260,12 +260,12 @@ export function CircularTimePicker({
                           disabled={!allowed}
                           onClick={() => handleSelectHour(h)}
                           style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-                          className={`absolute z-20 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-mono text-xs font-bold transition-all ${
+                          className={`absolute z-20 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-mono text-xs font-bold transition-colors ${
                             selected
-                              ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300 scale-110'
+                              ? 'bg-[#0055A5] text-white ring-2 ring-[#7FB0DC]'
                               : allowed
-                              ? 'bg-white text-slate-900 shadow-2xs ring-1 ring-slate-200/90 hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-300 cursor-pointer'
-                              : 'bg-slate-900/15 text-slate-400/80 cursor-not-allowed'
+                              ? 'bg-white text-slate-900 ring-1 ring-[#DCE3EC] hover:bg-[#EDF4FA] hover:text-[#004B93] cursor-pointer'
+                              : 'bg-slate-900/12 text-slate-400/80 cursor-not-allowed'
                           }`}
                         >
                           {String(h).padStart(2, '0')}
@@ -285,12 +285,12 @@ export function CircularTimePicker({
                           disabled={!allowed}
                           onClick={() => handleSelectHour(h)}
                           style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-                          className={`absolute z-20 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-all ${
+                          className={`absolute z-20 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors ${
                             selected
-                              ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300 scale-110'
+                              ? 'bg-[#0055A5] text-white ring-2 ring-[#7FB0DC]'
                               : allowed
-                              ? 'bg-white text-slate-800 shadow-2xs ring-1 ring-slate-200/90 hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-300 cursor-pointer'
-                              : 'bg-slate-900/15 text-slate-400/70 cursor-not-allowed'
+                              ? 'bg-white text-slate-800 ring-1 ring-[#DCE3EC] hover:bg-[#EDF4FA] hover:text-[#004B93] cursor-pointer'
+                              : 'bg-slate-900/12 text-slate-400/70 cursor-not-allowed'
                           }`}
                         >
                           {String(h).padStart(2, '0')}

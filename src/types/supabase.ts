@@ -154,6 +154,10 @@ export interface Database {
           confirmation_deadline_at: string | null;
           sheet_synced_at: string | null;
           cancel_reason: string | null;
+          original_start_time: string | null;
+          original_end_time: string | null;
+          shift_count: number;
+          last_shifted_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -174,6 +178,10 @@ export interface Database {
           confirmation_deadline_at?: string | null;
           sheet_synced_at?: string | null;
           cancel_reason?: string | null;
+          original_start_time?: string | null;
+          original_end_time?: string | null;
+          shift_count?: number;
+          last_shifted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -194,6 +202,10 @@ export interface Database {
           confirmation_deadline_at?: string | null;
           sheet_synced_at?: string | null;
           cancel_reason?: string | null;
+          original_start_time?: string | null;
+          original_end_time?: string | null;
+          shift_count?: number;
+          last_shifted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -414,6 +426,25 @@ export interface Database {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      apply_walkin_shift_and_insert: {
+        Args: {
+          p_booking_code: string;
+          p_room_id: string;
+          p_student_id: string;
+          p_booking_date: string;
+          p_start_time: string;
+          p_end_time: string;
+          p_member_count: number;
+          p_purpose: string;
+          p_contact_email: string;
+          p_guarantee_card: string;
+          p_deadline: string;
+          p_shifts: unknown;
+          p_cancellations: unknown;
+        };
+        Returns: Database['public']['Tables']['bookings']['Row'];
+      };
+    };
   };
 }

@@ -1,46 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f8fc;
-  --foreground: #0f172a;
-  --brand-primary: #058eff;
-  --brand-primary-dark: #0270d6;
-  --brand-primary-deep: #0052b4;
-  --brand-accent-end: #10b981;
-  --brand-soft: #edf7ff;
-  --brand-border: rgba(148, 163, 184, 0.28);
+  --background: #f5f7fa;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --surface-tonal: #eff3f8;
+  --brand-primary: #0055a5;
+  --brand-primary-dark: #004689;
+  --brand-primary-deep: #003264;
+  --brand-secondary: #008751;
+  --brand-soft: #edf4fa;
+  --brand-border: #dce3ec;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-blue-50: #edf7ff;
-  --color-blue-100: #d9eeff;
-  --color-blue-200: #b8e0ff;
-  --color-blue-300: #7cc4ff;
-  --color-blue-400: #3aa5ff;
-  --color-blue-500: #058eff;
-  --color-blue-600: #0270d6;
-  --color-blue-700: #0058b8;
-  --color-blue-800: #004494;
-  --color-blue-900: #003473;
-  --font-sans: var(--font-poppins), Arial, Helvetica, sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+  --color-blue-50: #edf4fa;
+  --color-blue-100: #d9e7f4;
+  --color-blue-200: #b3cfe9;
+  --color-blue-300: #7fb0dc;
+  --color-blue-400: #3d86c6;
+  --color-blue-500: #0055a5;
+  --color-blue-600: #004b93;
+  --color-blue-700: #003f7d;
+  --color-blue-800: #003264;
+  --color-blue-900: #00254b;
+  --color-emerald-50: #ecf7f2;
+  --color-emerald-100: #d3ede1;
+  --color-emerald-200: #a7dbc4;
+  --color-emerald-500: #008751;
+  --color-emerald-600: #007244;
+  --color-emerald-700: #005d37;
+  --color-emerald-800: #00482b;
+  --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+table,
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
-   GPU-Accelerated Keyframes (transform & opacity only -> 60fps stable)
+   Material Design 3 Calm Motion Primitives (transform & opacity only)
    ========================================================================== */
 @keyframes rudisFadeUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
@@ -51,17 +66,17 @@ body {
 @keyframes rudisScaleIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.96);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: scale(1);
   }
 }
 
 @keyframes rudisSlideLeft {
   from {
-    opacity: 0.6;
+    opacity: 0.7;
     transform: translate3d(-100%, 0, 0);
   }
   to {
@@ -80,120 +95,107 @@ body {
 }
 
 .rudis-animate-fade-up {
-  animation: rudisFadeUp 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: rudisFadeUp 200ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .rudis-animate-scale-in {
-  animation: rudisScaleIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: rudisScaleIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .rudis-animate-slide-left {
-  animation: rudisSlideLeft 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: rudisSlideLeft 220ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .rudis-animate-fade {
-  animation: rudisFadeIn 200ms ease-out both;
+  animation: rudisFadeIn 160ms ease-out both;
 }
 
 .rudis-stagger-1 {
-  animation-delay: 40ms;
+  animation-delay: 15ms;
 }
 .rudis-stagger-2 {
-  animation-delay: 85ms;
+  animation-delay: 30ms;
 }
 .rudis-stagger-3 {
-  animation-delay: 130ms;
+  animation-delay: 45ms;
 }
 .rudis-stagger-4 {
-  animation-delay: 175ms;
+  animation-delay: 60ms;
 }
 .rudis-stagger-5 {
-  animation-delay: 220ms;
+  animation-delay: 75ms;
 }
 
-/* Reusable modern surface & border utilities */
+/* ==========================================================================
+   Material 3 Outlined / Tonal Surfaces & Perpusnas Library Accents
+   ========================================================================== */
 .rudis-card {
-  background: #ffffff;
-  border: 1px solid rgba(203, 213, 225, 0.72);
-  border-radius: 1rem;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.03),
-    0 8px 24px -6px rgba(15, 23, 42, 0.05);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  background: var(--surface);
+  border: 1px solid #dce3ec;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .rudis-card-interactive {
-  background: #ffffff;
-  border: 1px solid rgba(203, 213, 225, 0.72);
-  border-radius: 1rem;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.03),
-    0 6px 20px -6px rgba(15, 23, 42, 0.05);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rudis-accent-bar {
-  background: linear-gradient(90deg, #058eff 0%, #06b6d4 52%, #10b981 100%);
-}
-
-.rudis-hero-gradient {
-  background: linear-gradient(125deg, #004ea8 0%, #0270d6 52%, #058eff 100%);
+  background: var(--surface);
+  border: 1px solid #dce3ec;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .rudis-card-interactive:hover {
-  border-color: rgba(5, 142, 255, 0.42);
-  box-shadow:
-    0 4px 12px rgba(5, 142, 255, 0.1),
-    0 12px 28px -8px rgba(15, 23, 42, 0.08);
-  transform: translate3d(0, -2px, 0);
+  border-color: #9bbbd9;
+  box-shadow: 0 2px 6px rgba(0, 85, 165, 0.08);
+}
+
+.rudis-accent-bar {
+  background: linear-gradient(90deg, #0055a5 0%, #006f7a 55%, #008751 100%);
+}
+
+.rudis-hero-gradient {
+  background: linear-gradient(110deg, #003b75 0%, #0055a5 62%, #007058 100%);
 }
 
 .rudis-btn-primary {
-  background: linear-gradient(135deg, #058eff 0%, #026ad4 100%);
+  background-color: #0055a5;
   color: #ffffff;
-  border-radius: 0.75rem;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 3px 12px rgba(5, 142, 255, 0.28);
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgba(0, 45, 90, 0.16);
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
 }
 
 .rudis-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #027be6 0%, #0056b3 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 6px 18px rgba(5, 142, 255, 0.34);
-  transform: translate3d(0, -1px, 0);
+  background-color: #004689;
+  box-shadow: 0 2px 5px rgba(0, 50, 100, 0.22);
 }
 
 .rudis-btn-primary:active:not(:disabled) {
-  transform: translate3d(0, 0, 0) scale(0.98);
-  box-shadow: 0 2px 6px rgba(5, 142, 255, 0.24);
+  background-color: #003a72;
+  transform: scale(0.99);
 }
 
 .rudis-btn-primary:disabled {
-  background: #cbd5e1;
+  background-color: #e2e8f0;
   color: #64748b;
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .rudis-input {
-  border: 1px solid rgba(203, 213, 225, 0.9);
-  background: #f8fafc;
-  border-radius: 0.75rem;
-  color: #0f172a;
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  border: 1px solid #c5d0df;
+  background: #ffffff;
+  border-radius: 0.5rem;
+  color: #111827;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .rudis-input:focus {
   background: #ffffff;
-  border-color: #058eff;
+  border-color: #0055a5;
   outline: none;
-  box-shadow: 0 0 0 4px rgba(5, 142, 255, 0.15);
+  box-shadow: 0 0 0 3px rgba(0, 85, 165, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

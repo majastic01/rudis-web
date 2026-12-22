@@ -34,7 +34,7 @@ export default function RulesPage() {
           {/* Card 1 */}
           <article className="rudis-card-interactive rudis-animate-fade-up rudis-stagger-1 p-5 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDF7FF] text-[#0270D6]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDF4FA] text-[#0055A5]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h2 className="text-base font-bold text-[#0F172A]">
@@ -64,7 +64,7 @@ export default function RulesPage() {
           {/* Card 2 */}
           <article className="rudis-card-interactive rudis-animate-fade-up rudis-stagger-2 p-5 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#D9EEFF] text-[#0058B8]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#D9E7F4] text-[#003F7D]">
                 <Clock className="h-5 w-5" />
               </div>
               <h2 className="text-base font-bold text-[#0F172A]">
@@ -101,7 +101,14 @@ export default function RulesPage() {
             <ul className="space-y-2 text-xs leading-relaxed text-[#475569]">
               <li>
                 • Batas peringatan konfirmasi booking reguler di Sirkulasi Lt. 9 adalah{' '}
-                <strong className="text-[#92400E]">10 menit</strong> setelah kode booking terbit.
+                <strong className="text-[#92400E]">5 menit</strong> sejak jam mulai sesi yang
+                terjadwal.
+              </li>
+              <li>
+                • Booking reguler baru terkunci permanen{' '}
+                <strong className="text-[#0F172A]">30 menit sebelum jam mulai (H-30m)</strong>.
+                Selama masih berstatus <em>Tentatif</em> (&gt; 30 menit sebelumnya), pemakaian
+                langsung (Walk-in) di Sirkulasi dapat menggeser jadwal tersebut maju.
               </li>
               <li>
                 • Seluruh anggota wajib mengisi{' '}
@@ -169,6 +176,10 @@ export default function RulesPage() {
                 <strong className="text-[#92400E]">30 detik</strong>.
               </li>
               <li>
+                • Pemakaian Walk-in memprioritaskan mahasiswa di Sirkulasi dan dapat menggeser
+                booking reguler yang masih <strong>Tentatif</strong> (belum H-30 menit).
+              </li>
+              <li>
                 • Jam mulai resmi peminjaman Walk-in dicatat tepat saat kunci diserahkan oleh
                 petugas perpustakaan.
               </li>
@@ -194,7 +205,7 @@ export default function RulesPage() {
                 • Data di server aplikasi dibersihkan otomatis setelah{' '}
                 <strong className="text-[#0F172A]">7 hari</strong>, sementara arsip sirkulasi
                 dikelola Perpustakaan.{' '}
-                <Link href="/privacy" className="font-semibold text-[#0270D6] underline">
+                <Link href="/privacy" className="font-semibold text-[#0055A5] underline">
                   Baca Kebijakan Privasi &rarr;
                 </Link>
               </li>
